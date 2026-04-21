@@ -1,4 +1,4 @@
-import { FormInput, FormTextarea } from "../FormControls";
+import { FormInput, FormTextarea } from "@/components/common/FormControls";
 
 export const randomConfig = {
     greeting: "사다리타기 게임을 세팅해 드릴게요! 참여할 파트원들의 이름이나 인원수, 당첨 항목을 아래에 적어주세요.",

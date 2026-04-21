@@ -1,4 +1,4 @@
-import { FormInput, FormStepper, FormSelect, FormTextarea } from "../FormControls";
+import { FormInput, FormStepper, FormSelect, FormTextarea, FormRadioGroup } from "@/components/common/FormControls";
 
 export const restaurantConfig = {
     greeting: "회식 장소 추천을 도와드릴게요! 참석 인원과 원하시는 분위기, 예산을 아래 폼에 입력해 주시면 조건에 꼭 맞는 장소를 찾아드리겠습니다.",
@@ -7,6 +7,7 @@ export const restaurantConfig = {
         if (formData.peopleCount) parts.push(`- 인원: ${formData.peopleCount}명`);
         if (formData.budget) parts.push(`- 예산: ${formData.budget}`);
         if (formData.menuType) parts.push(`- 메뉴: ${formData.menuType}`);
+        if (formData.atmosphere) parts.push(`- 분위기: ${formData.atmosphere}`);
         if (formData.additionalRequest) parts.push(`- 추가요청: ${formData.additionalRequest}`);
         return parts.length > 0 ? parts.join('\n') : '입력 내용 없음';
     }
@@ -19,6 +20,12 @@ export function RestaurantForm({ formData, onChange, isLoading }) {
         { value: "양식", label: "양식 (파스타, 스테이크)" },
         { value: "중식", label: "중식" },
         { value: "상관없음", label: "상관없음" }
+    ];
+
+    const atmosphereOptions = [
+        { value: "활기찬", label: "🍻 시끌벅적 활기찬 분위기" },
+        { value: "조용한", label: "💬 조용히 대화하기 좋은 룸" },
+        { value: "힙한", label: "✨ 트렌디하고 힙한 핫플" }
     ];
 
     return (
@@ -54,6 +61,15 @@ export function RestaurantForm({ formData, onChange, isLoading }) {
                 disabled={isLoading}
                 placeholder="메뉴를 선택하세요"
                 options={menuOptions}
+            />
+
+            <FormRadioGroup 
+                label="선호하는 분위기"
+                name="atmosphere"
+                value={formData.atmosphere}
+                onChange={onChange}
+                disabled={isLoading}
+                options={atmosphereOptions}
             />
 
             <FormTextarea 
