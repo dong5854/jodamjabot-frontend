@@ -44,10 +44,11 @@
 ## 6. Fetch API Preference
 - 외부 네트워킹은 라이브러리(Axios 등) 대신 **Native Fetch API**를 기본으로 사용합니다. 이는 불필요한 의존성을 줄이고 최신 브라우저의 강력한 기능을 활용하기 위함입니다.
 
-## 7. Agent Layer Rules
-- `.agents`는 UI와 완전히 분리된 AI 실행 레이어입니다.
-- 컴포넌트에서 직접 API 호출을 금지하며 모든 호출은 agent → service → fetch 흐름을 따릅니다.
-- agent는 반드시 `run()` 인터페이스를 따릅니다.
+## 7. Architecture Pattern (UI - Hook - Service)
+- **UI 컴포넌트의 순수성**: UI(페이지 및 컴포넌트)는 오직 화면 렌더링에만 집중합니다. 데이터를 컴포넌트 내부에 직접 하드코딩하지 않습니다.
+- **API 직접 호출 금지**: UI 컴포넌트에서 직접 `fetch`나 외부 API를 호출하는 것을 엄격히 금지합니다.
+- **서비스 레이어 (Service)**: 모든 API 통신 로직은 도메인별 Service 파일(예: `src/features/chat/services/chatService.js`)로 추상화하여 분리합니다. 백엔드 API가 미완성인 경우, 이 레이어에 Mock API를 구성합니다.
+- **커스텀 훅 (Custom Hooks)**: UI와 Service를 연결하기 위해 커스텀 훅(예: `useChat.js`)을 반드시 거치도록 설계합니다. 훅 내부에서 상태(`data`, `isLoading` 등)와 로직을 관리하며, UI 컴포넌트에는 결과값만 주입(Inject)하는 방식을 따릅니다.
 
 ## 8. State Management
 - 전역 상태는 Zustand 또는 React Context를 사용합니다.
