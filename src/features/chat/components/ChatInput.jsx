@@ -5,10 +5,16 @@ export function ChatInput({ className, placeholder = "메시지를 입력하세�
     const textareaRef = useRef(null);
 
     const handleKeyDown = (e) => {
+        // 한글(IME) 입력 중 엔터를 쳤을 때 글자가 잘리거나 두 번 전송되는 현상 방지
+        if (e.nativeEvent.isComposing) return;
+
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault(); // 기본 줄바꿈 방지
-            if (e.target.value.trim() !== "") {
-                if (onEnter) onEnter(e.target.value.trim());
+            const val = e.target.value.trim();
+            if (val !== "") {
+                if (onEnter) onEnter(val);
+                e.target.value = ""; // 내용 비우기
+                e.target.style.height = "auto"; // 높이 초기화
             }
         }
         if (props.onKeyDown) props.onKeyDown(e);
