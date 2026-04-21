@@ -37,13 +37,14 @@ src/
 │       ├── actions/           # Server Actions
 │       ├── types/             # 타입
 │       └── constants/
-│   └── chat/                  # 조직문화 어시스턴트 챗봇
-│       ├── components/        # Chat 전용 UI (채팅창, 말풍선, 옵션 입력 폼)
-│       ├── hooks/             # Chat 로직
-│       ├── services/          # Chat API 호출
-│       ├── actions/           # Server Actions
-│       ├── types/             # 타입
-│       └── constants/
+│   └── chat/                  # 조직문화 어시스턴트 챗봇 (핵심 도메인)
+│       ├── components/        # Chat 도메인 전용 UI 컴포넌트 (View, 공통 UI 부품 등 UI 순수성 유지)
+│       │   └── forms/         # 테마별 동적 하위 폼 컴포넌트 분리
+│       ├── hooks/             # UI 로직 및 상태 관리를 전담하는 커스텀 훅 모음
+│       ├── services/          # 비즈니스 로직 및 외부 API 통신 전담 모듈 모음
+│       ├── actions/           # Server Actions (서버 전용 로직)
+│       ├── types/             # 도메인 모델 및 타입 정의
+│       └── constants/         # 도메인 전용 상수 (테마 레지스트리 등)
 ├── lib/                       # 전역 유틸
 │   ├── utils/
 │   ├── constants/

@@ -1,9 +1,13 @@
 "use client";
 
+import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChatInput } from "@/features/chat/components/ChatInput";
+import { ConverseView } from "@/features/chat/components/ConverseView";
+import { OptionView } from "@/features/chat/components/OptionView";
+import { UserBubble } from "@/features/chat/components/UserBubble";
 
 // --- 상수 및 데이터 (Constants & Data) ---
 const CHAT_TEXTS = {
@@ -20,13 +24,28 @@ const SUGGESTED_PROMPTS = [
     { label: "#파트원들로 사다리타기 만들어줘", href: "/chat?mode=option&theme=random" },
 ];
 
-export default function Page() {
+function ChatContent() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const mode = searchParams.get("mode");
+    const query = searchParams.get("q");
 
-    const handleChatSubmit = (query) => {
-        router.push(`/chat?mode=chat&q=${encodeURIComponent(query)}`);
+    const handleChatSubmit = (text) => {
+        // mode=converse로 라우팅
+        router.push(`/chat?mode=converse&q=${encodeURIComponent(text)}`);
     };
 
+    // 1. 대화형(Converse) 뷰
+    if (mode === "converse") {
+        return <ConverseView initialQuery={query} />;
+    }
+
+    // 2. 옵션형(Option) 뷰
+    if (mode === "option") {
+        return <OptionView theme={searchParams.get("theme")} />;
+    }
+
+    // 3. 기본 화면 (초기 인삿말 화면)
     return (
         <main className="flex flex-col items-center justify-center h-full bg-gray-50">
             <div className="w-full max-w-2xl px-4 flex flex-col items-center">
@@ -57,9 +76,9 @@ export default function Page() {
                 <div className="flex flex-col items-end gap-2 w-full">
                     {SUGGESTED_PROMPTS.map((prompt, index) => (
                         <Link key={index} href={prompt.href}>
-                            <Button className="bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-2xl rounded-tr-none border-none shadow-none px-4 py-2 h-auto text-sm">
+                            <UserBubble as="button" className="hover:bg-gray-200 transition-colors text-left max-w-full cursor-pointer">
                                 {prompt.label}
-                            </Button>
+                            </UserBubble>
                         </Link>
                     ))}
                 </div>
@@ -67,5 +86,14 @@ export default function Page() {
                 <div className="flex-grow"></div>
             </div>
         </main>
+    );
+}
+
+// Next.js App Router에서 useSearchParams를 안전하게 사용하기 위해 Suspense로 감쌉니다.
+export default function Page() {
+    return (
+        <Suspense fallback={<div className="flex items-center justify-center h-full text-gray-500">로딩중...</div>}>
+            <ChatContent />
+        </Suspense>
     );
 }
