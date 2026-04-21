@@ -14,7 +14,7 @@ export const userService = {
                 resolve({
                     userId: 'sjng',
                     userRole: 'admin',
-                    userSection: 'GSCM',
+                    userSection: 'GS',
                 });
             }, 500);
         });
