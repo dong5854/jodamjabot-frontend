@@ -1,10 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, LogIn, User } from "lucide-react";
+import { LayoutGrid, LogIn, LogOut } from "lucide-react";
+import { useUser } from "@/context/UserContext";
 
 export function Header() {
-    // TODO: 전역 상태(Store)나 인증 로직이 붙으면 실제 로그인 상태로 변경
-    const isLoggedIn = false; 
+    const { userId, logout } = useUser();
+    const isLoggedIn = !!userId;
 
     return (
         <header className="w-full h-12 flex items-center justify-between px-4 sm:px-6 bg-white/80 backdrop-blur-md border-b border-gray-100 shadow-sm fixed top-0 z-50">
@@ -27,12 +30,15 @@ export function Header() {
                 <div className="w-[1px] h-4 bg-gray-200 mx-1"></div>
 
                 {isLoggedIn ? (
-                    <Link href="/mypage">
-                        <Button variant="ghost" size="sm" className="text-gray-600 hover:text-brand-yellow hover:bg-yellow-50 rounded-xl">
-                            <User className="w-4 h-4 mr-1.5" />
-                            <span className="hidden sm:inline">마이페이지</span>
-                        </Button>
-                    </Link>
+                    <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={logout}
+                        className="text-gray-600 border-gray-200 hover:bg-red-50 hover:text-red-500 rounded-xl transition-colors"
+                    >
+                        <LogOut className="w-4 h-4 mr-1.5" />
+                        <span className="hidden sm:inline">로그아웃</span>
+                    </Button>
                 ) : (
                     <Link href="/login">
                         <Button variant="outline" size="sm" className="text-gray-600 border-gray-200 hover:bg-gray-50 rounded-xl">

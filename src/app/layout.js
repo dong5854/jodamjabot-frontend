@@ -1,6 +1,7 @@
 import localFont from "next/font/local";
 import "./globals.css";
 import { Header } from "@/components/Header";
+import { UserProvider } from "@/context/UserContext";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -24,10 +25,12 @@ export default function RootLayout({ children }) {
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <Header />
-        <div className="pt-12 min-h-screen flex flex-col">
-          {children}
-        </div>
+        <UserProvider>
+          <Header />
+          <div className="pt-12 min-h-screen flex flex-col">
+            {children}
+          </div>
+        </UserProvider>
       </body>
     </html>
   );
