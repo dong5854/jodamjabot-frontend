@@ -21,7 +21,7 @@ export function useOptionForm(theme, currentThemeConfig) {
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        console.log("handleChange called with:", name, value); setFormData(prev => ({ ...prev, [name]: value }));
     };
 
     // 사다리꼴 탭(버튼) 클릭 시 API POST 요청

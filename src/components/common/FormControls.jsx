@@ -1,4 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Minus, Plus } from "lucide-react";
@@ -8,17 +9,17 @@ import { cn } from "@/lib/utils";
 const DESIGN_TOKENS = {
     baseBorder: "border border-gray-200 rounded-md",
     baseBg: "bg-gray-50/50 transition-colors",
-    focusState: "focus:outline-none focus:border-brand-green focus:ring-0 focus:bg-white",
+    focusState: "focus:outline-none focus:border-brand-green focus:ring-0 focus-visible:ring-0 focus-visible:outline-none focus:bg-white",
     focusWithinState: "focus-within:border-brand-green focus-within:bg-white focus-within:ring-0",
     textStyle: "text-sm",
     disabledState: "disabled:opacity-50 disabled:cursor-not-allowed"
 };
 
 export const COMMON_CLASSES = {
-    input: cn("w-full px-4 py-3", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
-    textarea: cn("w-full px-4 py-3 resize-none", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
-    selectTrigger: cn("w-full h-auto px-4 py-3 flex items-center ring-offset-0 data-[state=open]:border-brand-green data-[state=open]:bg-white data-[state=open]:rounded-b-none", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
-    stepperContainer: cn("flex items-center justify-between w-full px-2 py-1.5", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusWithinState),
+    input: cn("w-full px-4 !h-[46px]", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
+    textarea: cn("w-full px-4 py-3 !h-[46px] !min-h-[46px] resize-none", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
+    selectTrigger: cn("w-full !h-[46px] px-4 flex items-center ring-offset-0 data-[state=open]:bg-white", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
+    stepperContainer: cn("flex items-center justify-between w-full px-2 !h-[46px]", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusWithinState),
     stepperButton: cn("w-8 h-8 flex flex-shrink-0 items-center justify-center rounded-md bg-white shadow-sm border border-gray-100 hover:bg-gray-50", DESIGN_TOKENS.disabledState)
 };
 
@@ -97,22 +98,37 @@ export function FormSelect({ label, name, value, onChange, disabled, placeholder
             {label && <label className="block text-xs font-semibold text-gray-500 mb-1.5 ml-1">{label}</label>}
             <Select 
                 disabled={disabled} 
-                value={value || ''} 
+                value={value || ""} 
                 onValueChange={(val) => onChange({ target: { name, value: val }})}
             >
                 <SelectTrigger className={COMMON_CLASSES.selectTrigger}>
                     <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent 
-                    className="rounded-md border border-gray-100 bg-white/95 backdrop-blur-xl shadow-[0_12px_40px_-10px_rgba(0,0,0,0.08)] overflow-hidden py-2.5 px-1.5 data-[side=bottom]:rounded-t-none data-[side=top]:rounded-b-none" 
+                    className={cn(
+                        DESIGN_TOKENS.baseBorder, 
+                        "!ring-0 !outline-none bg-white/95 backdrop-blur-xl shadow-[0_12px_40px_-10px_rgba(0,0,0,0.08)] py-2.5 pl-1.5 pr-1",
+                        "max-h-[160px] overflow-y-auto overflow-x-hidden",
+                        "[&::-webkit-scrollbar]:w-3.5",
+                        "[&::-webkit-scrollbar-track]:bg-transparent",
+                        "[&::-webkit-scrollbar-thumb]:bg-gray-300",
+                        "[&::-webkit-scrollbar-thumb]:bg-clip-padding",
+                        "[&::-webkit-scrollbar-thumb]:border-[3px]",
+                        "[&::-webkit-scrollbar-thumb]:border-solid",
+                        "[&::-webkit-scrollbar-thumb]:border-transparent",
+                        "[&::-webkit-scrollbar-thumb]:rounded-full"
+                    )}
                     alignItemWithTrigger={false} 
-                    sideOffset={0}
+                    sideOffset={4}
                 >
+                    <SelectItem value="" className="hidden">
+                        {placeholder}
+                    </SelectItem>
                     {options.map(opt => (
                         <SelectItem 
                             key={opt.value} 
                             value={opt.value}
-                            className="rounded-sm py-3 px-4 text-[14px] font-medium text-gray-700 cursor-pointer focus:bg-green-50/70 focus:text-brand-green data-[state=checked]:bg-green-50 data-[state=checked]:text-brand-green transition-all duration-200 mb-0.5 last:mb-0"
+                            className="rounded-sm py-3 pl-4 pr-10 text-[14px] font-medium text-gray-700 cursor-pointer focus:bg-green-50/70 focus:text-brand-green data-[state=checked]:bg-green-50 data-[state=checked]:text-brand-green transition-all duration-200 mb-0.5 last:mb-0"
                         >
                             {opt.label}
                         </SelectItem>
@@ -180,6 +196,47 @@ export function FormStepper({ label, name, value, onChange, disabled }) {
                     <Plus className="w-4 h-4 text-gray-600" />
                 </button>
             </div>
+        </div>
+    );
+}
+
+/**
+ * 라디오 버튼을 활용한 객관식 폼 컴포넌트
+ * @param {Object} props - 컴포넌트 속성
+ * @param {string} [props.label] - 상단 레이블 텍스트
+ * @param {string} props.name - radio group 필드명
+ * @param {string} [props.value] - 선택된 값
+ * @param {Function} props.onChange - 값 변경 핸들러
+ * @param {boolean} [props.disabled] - 비활성화 여부
+ * @param {Array<{value: string, label: string}>} props.options - 선택 가능한 옵션 배열
+ * @returns {JSX.Element}
+ */
+export function FormRadioGroup({ label, name, value, onChange, disabled, options }) {
+    return (
+        <div>
+            {label && <label className="block text-xs font-semibold text-gray-500 mb-2 ml-1">{label}</label>}
+            <RadioGroup 
+                value={value || ''} 
+                onValueChange={(val) => onChange({ target: { name, value: val }})}
+                disabled={disabled}
+                className="flex flex-col gap-2.5"
+            >
+                {options.map((opt) => (
+                    <label 
+                        key={opt.value} 
+                        className={cn(
+                            "flex items-center gap-3 w-full px-4 !h-[46px] cursor-pointer",
+                            DESIGN_TOKENS.baseBorder, 
+                            DESIGN_TOKENS.baseBg,
+                            DESIGN_TOKENS.textStyle,
+                            value === opt.value ? "border-brand-green bg-white ring-1 ring-brand-green/20" : "hover:bg-white transition-colors"
+                        )}
+                    >
+                        <RadioGroupItem value={opt.value} id={`${name}-${opt.value}`} />
+                        <span className="text-sm font-medium text-gray-700 cursor-pointer">{opt.label}</span>
+                    </label>
+                ))}
+            </RadioGroup>
         </div>
     );
 }
