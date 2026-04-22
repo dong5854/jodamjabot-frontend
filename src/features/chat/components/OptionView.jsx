@@ -38,15 +38,6 @@ export function OptionView({ theme }) {
                             disabled={isLoading}
                             className={`pointer-events-auto absolute right-4 sm:right-6 -translate-y-1/2 w-14 h-14 rounded-full bg-gradient-to-r from-brand-green to-brand-yellow flex items-center justify-center transition-transform shadow-[0_4px_15px_rgba(0,0,0,0.15)] ${isLoading ? "opacity-50 cursor-not-allowed" : "hover:scale-105 cursor-pointer"}`}
                         >
-                            <style>{`
-                                @keyframes gentlePing {
-                                    0% { transform: scale(1); opacity: 0.5; }
-                                    100% { transform: scale(1.4); opacity: 0; }
-                                }
-                                .animate-gentle-ping {
-                                    animation: gentlePing 2.5s cubic-bezier(0, 0, 0.2, 1) infinite;
-                                }
-                            `}</style>
                             {/* 천천히, 작게 퍼져나가는 파동 애니메이션 */}
                             {!isLoading && (
                                 <div className="absolute inset-0 rounded-full bg-brand-yellow animate-gentle-ping"></div>
