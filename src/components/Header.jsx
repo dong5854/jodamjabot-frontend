@@ -7,14 +7,14 @@ import { LayoutGrid, LogIn, LogOut } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 
 export function Header() {
-    const { userId, logout, isLoading } = useUser();
+    const { isAuthenticated, logout, isLoading } = useUser();
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
         setMounted(true);
     }, []);
 
-    const isLoggedIn = !!userId;
+    const isLoggedIn = isAuthenticated;
     const showLoading = !mounted || isLoading;
 
     return (

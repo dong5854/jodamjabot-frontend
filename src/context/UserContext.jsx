@@ -86,6 +86,7 @@ export function UserProvider({ children }) {
     } finally {
       setUser(null);
       sessionStorage.removeItem("jodami_user");
+      window.location.href = "/login";
     }
   }, []);
 
@@ -94,6 +95,10 @@ export function UserProvider({ children }) {
     userId: user?.userId ?? null,
     userRole: user?.userRole ?? null,
     userSection: user?.userSection ?? null,
+    // user 객체가 세팅됐다는 것 자체가 "쿠키 기반 인증이 유효하다"는 뜻.
+    // userId 가 null/undefined 인 경로(JWT 필드 불일치, sessionStorage 누락 시 최소 인증)에서도
+    // 로그인 상태로 올바르게 인식되도록 명시적 플래그로 노출.
+    isAuthenticated: user !== null,
     isLoading,
     setUser,
     login,
@@ -113,6 +118,7 @@ export function UserProvider({ children }) {
  *   userId: string | null,
  *   userRole: string | null,
  *   userSection: string | null,
+ *   isAuthenticated: boolean,
  *   isLoading: boolean,
  *   login: Function,
  *   updateUserInfo: Function,
