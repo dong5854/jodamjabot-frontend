@@ -1,79 +1,128 @@
 "use client";
 
-import React, { createContext, useContext, useState } from 'react';
-import { userService } from '@/services/api/userService';
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { authService } from "@/features/auth/services/authService";
 
 // Context 생성
 const UserContext = createContext(undefined);
 
 /**
+ * access_token_exp 쿠키에서 만료 시각을 읽어 유효 여부를 확인합니다.
+ * @returns {boolean}
+ */
+function checkIsAuthenticated() {
+  if (typeof document === "undefined") return false;
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("access_token_exp="));
+  if (!match) return false;
+  const exp = parseInt(match.split("=")[1], 10);
+  if (isNaN(exp)) return false;
+  return exp > Math.floor(Date.now() / 1000);
+}
+
+/**
  * 전역 사용자 상태 제공자 (Provider)
  * app/layout.js 최상단에 감싸서 사용합니다.
+ * @param {{ children: React.ReactNode }} props
  */
 export function UserProvider({ children }) {
-    // 자동으로 API를 가져오지 않고, 일단 디폴트로 유저 정보가 있는 상태로 둡니다.
-    const [user, setUser] = useState({
-        userId: 'sjng',
-        userRole: 'admin',
-        userSection: 'GSCM',
+  const [user, setUser] = useState(null); // null = 미인증
+  const [isLoading, setIsLoading] = useState(true); // 초기 인증 상태 확인 중
+
+  // 앱 초기화 시 쿠키 기반으로 로그인 상태 복원
+  useEffect(() => {
+    if (checkIsAuthenticated()) {
+      // access_token_exp가 유효하면 로그인 상태로 간주.
+      // 실제 사용자 정보는 쿠키의 JWT payload에서 복원하거나
+      // /api/v1/users/me 등을 호출해 가져올 수 있습니다.
+      // 여기서는 쿠키 존재 여부만으로 '로그인됨' 처리하고,
+      // 사용자 정보는 로그인 시 Context에 저장된 값을 유지합니다.
+      // (새로고침 시 사용자 정보가 날아가는 이슈는 추후 /users/me 연동으로 해결)
+      const storedUser = sessionStorage.getItem("jodami_user");
+      if (storedUser) {
+        try {
+          setUser(JSON.parse(storedUser));
+        } catch {
+          setUser({ userId: null, userRole: null });
+        }
+      } else {
+        // 쿠키는 있지만 sessionStorage가 없는 경우: 최소 인증 상태로 설정
+        setUser({ userId: null, userRole: null });
+      }
+    }
+    setIsLoading(false);
+  }, []);
+
+  /**
+   * 로그인 성공 후 사용자 정보를 Context에 저장합니다.
+   * @param {{ userId: string, userRole: string, sub?: string }} userInfo
+   */
+  const login = useCallback((userInfo) => {
+    setUser(userInfo);
+    sessionStorage.setItem("jodami_user", JSON.stringify(userInfo));
+  }, []);
+
+  /**
+   * 사용자 정보 부분 업데이트
+   * @param {Partial<{ userId: string, userRole: string }>} newInfo
+   */
+  const updateUserInfo = useCallback((newInfo) => {
+    setUser((prev) => {
+      const updated = { ...prev, ...newInfo };
+      sessionStorage.setItem("jodami_user", JSON.stringify(updated));
+      return updated;
     });
-    
-    // 나중에 API를 사용할 때를 대비해 상태만 남겨둠
-    const [isLoading, setIsLoading] = useState(false);
+  }, []);
 
-    // 전체 사용자 정보 덮어쓰기 (다시 로그인 시킬 때 등)
-    const login = (userInfo) => {
-        setUser(userInfo);
-    };
+  /**
+   * 로그아웃: httpOnly 쿠키 삭제 요청 후 상태 초기화
+   */
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } catch (err) {
+      console.error("로그아웃 오류:", err);
+    } finally {
+      setUser(null);
+      sessionStorage.removeItem("jodami_user");
+    }
+  }, []);
 
-    // 부분 업데이트 함수
-    const updateUserInfo = (newInfo) => {
-        setUser(prev => ({ ...prev, ...newInfo }));
-    };
+  const value = {
+    user,
+    userId: user?.userId ?? null,
+    userRole: user?.userRole ?? null,
+    userSection: user?.userSection ?? null,
+    isLoading,
+    setUser,
+    login,
+    updateUserInfo,
+    logout,
+  };
 
-    // 로그아웃 (초기화)
-    const logout = () => {
-        setUser({
-            userId: null,
-            userRole: null,
-            userSection: null,
-        });
-    };
-
-    const value = {
-        user,
-        userId: user.userId,
-        userRole: user.userRole,
-        userSection: user.userSection,
-        isLoading,
-        setUser, // 나중을 위해 원본 setter도 노출
-        login,
-        updateUserInfo,
-        logout,
-    };
-
-    return (
-        <UserContext.Provider value={value}>
-            {children}
-        </UserContext.Provider>
-    );
+  return (
+    <UserContext.Provider value={value}>{children}</UserContext.Provider>
+  );
 }
 
 /**
  * 전역 사용자 정보에 접근하는 커스텀 훅
  * @returns {{
- *   user: {userId: string, userRole: string, userSection: string},
- *   userId: string,
- *   userRole: string,
- *   userSection: string,
+ *   user: { userId: string | null, userRole: string | null } | null,
+ *   userId: string | null,
+ *   userRole: string | null,
+ *   userSection: string | null,
+ *   isLoading: boolean,
+ *   login: Function,
  *   updateUserInfo: Function,
- *   logout: Function
+ *   logout: Function,
  * }}
  */
 export function useUser() {
-    const context = useContext(UserContext);
-    if (context === undefined) {
-        throw new Error('useUser must be used within a UserProvider');
-    }
-    return context;
+  const context = useContext(UserContext);
+  if (context === undefined) {
+    throw new Error("useUser must be used within a UserProvider");
+  }
+  return context;
 }
