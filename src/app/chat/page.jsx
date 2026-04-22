@@ -75,8 +75,8 @@ function ChatContent() {
                 {/* Suggested Prompts (Bubble Buttons) */}
                 <div className="flex flex-col items-end gap-2 w-full">
                     {SUGGESTED_PROMPTS.map((prompt, index) => (
-                        <Link key={index} href={prompt.href}>
-                            <UserBubble as="button" className="hover:bg-gray-200 transition-colors text-left max-w-full cursor-pointer">
+                        <Link key={index} href={prompt.href} className="max-w-full">
+                            <UserBubble className="hover:bg-gray-200 transition-colors text-left max-w-full cursor-pointer">
                                 {prompt.label}
                             </UserBubble>
                         </Link>
