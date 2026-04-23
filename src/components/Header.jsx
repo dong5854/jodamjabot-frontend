@@ -7,34 +7,21 @@ import { LayoutGrid, LogIn, LogOut } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 
-/**
- * 로그인/로그아웃 버튼 스켈레톤.
- * 실제 버튼(h-9, rounded-xl, outline)의 실루엣과 내부 구조(아이콘+텍스트 자리)를 그대로 암시하여
- * 상태 결정 전후 layout shift 없이 부드럽게 전환되도록 한다.
- */
-function AuthButtonSkeleton() {
-    return (
-        <div
-            aria-hidden="true"
-            className="relative h-9 w-[52px] sm:w-[92px] rounded-xl border border-gray-200 bg-white overflow-hidden flex items-center px-3"
-        >
-            <div className="h-3.5 w-3.5 rounded-full bg-gray-200/80" />
-            <div className="ml-1.5 h-2 w-10 rounded-full bg-gray-200/80 hidden sm:block" />
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/80 to-transparent animate-shimmer-sweep" />
-        </div>
-    );
-}
-
 export function Header() {
     const { isAuthenticated, logout } = useUser();
-    // 서버/클라 첫 렌더는 항상 스켈레톤만 출력. useEffect 이후 비로소 실제 상태에 따른 버튼으로 교체.
-    // isLoading 에 의존하던 기존 게이트는 context 상태 변화 타이밍에 따라 서버/클라 VDOM 이
-    // 엇갈리는 hydration mismatch 를 유발했으므로, mounted 단일 게이트로만 판단.
+    // 서버/클라 첫 렌더는 아무것도 그리지 않는다.
+    // - 브라우저 확장(비밀번호 매니저, 번역기 등)이 hydration 전에 <header> 내부에
+    //   <div> 를 주입해 "Did not expect server HTML to contain a <div> in <div>" 경고를
+    //   유발하는 경로를 원천 차단한다 (서버 HTML 에 <header> 자체가 없으면 주입 대상이 없다).
+    // - mounted 단일 게이트로 판단해 context 상태 변화 타이밍에 의한 hydration mismatch 도 피한다.
+    // 상단 공간은 layout.jsx 의 `pt-12` 로 예약되어 있어 layout shift 가 발생하지 않는다.
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
         setMounted(true);
     }, []);
+
+    if (!mounted) return null;
 
     return (
         <header className="w-full h-12 flex items-center justify-between px-4 sm:px-6 bg-white/80 backdrop-blur-md border-b border-gray-100 shadow-sm fixed top-0 z-50">
@@ -64,9 +51,7 @@ export function Header() {
 
                 <div className="w-[1px] h-4 bg-gray-200 mx-1" />
 
-                {!mounted ? (
-                    <AuthButtonSkeleton />
-                ) : isAuthenticated ? (
+                {isAuthenticated ? (
                     <Button
                         variant="outline"
                         size="sm"
