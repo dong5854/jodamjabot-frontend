@@ -94,11 +94,17 @@ export function useSignup() {
   const [success, setSuccess] = useState(false);
 
   // 컴포넌트 마운트 시 그룹 목록을 가져오기 위해 훅 외부에서 호출됩니다.
+  // 목록을 받으면 아직 선택된 그룹이 없을 때 첫 번째 그룹을 기본값으로 지정한다.
   const loadGroups = async () => {
     setIsGroupLoading(true);
     try {
       const data = await authService.fetchGroups();
       setGroups(data);
+      if (Array.isArray(data) && data.length > 0) {
+        setForm((prev) =>
+          prev.group_id ? prev : { ...prev, group_id: String(data[0].id) }
+        );
+      }
     } catch (err) {
       console.error("그룹 로드 실패:", err);
     } finally {
