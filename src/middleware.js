@@ -58,8 +58,9 @@ export const config = {
      * 다음 경로를 제외한 모든 경로에 미들웨어 적용:
      * - _next/static (정적 파일)
      * - _next/image (이미지 최적화)
-     * - favicon.ico
+     * - favicon.ico, icon.svg, apple-icon.* (App Router 파일 컨벤션 아이콘)
+     * - robots.txt, sitemap.xml, manifest.*
      */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon|robots\\.txt|sitemap\\.xml|manifest).*)",
   ],
 };
