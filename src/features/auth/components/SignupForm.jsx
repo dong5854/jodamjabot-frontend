@@ -1,21 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, EyeOff, UserPlus, Loader2, CheckCircle2, ChevronDown } from "lucide-react";
+import { Eye, EyeOff, UserPlus, Loader2, CheckCircle2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { FormInput, FormSelect, COMMON_CLASSES } from "@/components/common/FormControls";
 import { useSignup } from "@/features/auth/hooks/useAuth";
-
-/** 공통 인풋 클래스 (FormControls.jsx의 COMMON_CLASSES.input과 동일 톤) */
-const INPUT_CLS = cn(
-  "w-full px-4 !h-[46px] border border-gray-200 rounded-md bg-gray-50/50",
-  "text-sm transition-colors outline-none",
-  "focus:outline-none focus:border-brand-green focus:ring-0",
-  "focus-visible:ring-0 focus-visible:outline-none focus:bg-white",
-  "disabled:opacity-50 disabled:cursor-not-allowed"
-);
 
 /**
  * 회원가입 폼 컴포넌트.
@@ -91,28 +83,14 @@ export function SignupForm() {
         {/* 폼 */}
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {/* 아이디 */}
-          <div>
-            <label
-              htmlFor="signup-username"
-              className="block text-xs font-semibold text-gray-500 mb-1.5 ml-1"
-            >
-              아이디
-            </label>
-            <Input
-              id="signup-username"
-              type="text"
-              name="username"
-              value={form.username}
-              onChange={handleChange}
-              placeholder="3~50자, 영문·숫자·_·- 만 허용"
-              autoComplete="username"
-              disabled={isLoading}
-              // 비밀번호 매니저/자동완성 확장이 hydration 전에 속성을 주입하면서
-              // 발생하는 "Extra attributes from the server" 경고를 무시한다.
-              suppressHydrationWarning
-              className={INPUT_CLS}
-            />
-          </div>
+          <FormInput
+            label="아이디"
+            name="username"
+            value={form.username}
+            onChange={handleChange}
+            placeholder="3~50자, 영문·숫자·_·- 만 허용"
+            disabled={isLoading}
+          />
 
           {/* 비밀번호 */}
           <div>
@@ -133,7 +111,7 @@ export function SignupForm() {
                 autoComplete="new-password"
                 disabled={isLoading}
                 suppressHydrationWarning
-                className={cn(INPUT_CLS, "pr-11")}
+                className={cn(COMMON_CLASSES.input, "pr-11")}
               />
               <button
                 type="button"
@@ -170,7 +148,7 @@ export function SignupForm() {
                 autoComplete="new-password"
                 disabled={isLoading}
                 suppressHydrationWarning
-                className={cn(INPUT_CLS, "pr-11", {
+                className={cn(COMMON_CLASSES.input, "pr-11", {
                   "border-brand-green bg-white":
                     form.password &&
                     form.passwordConfirm &&
@@ -212,41 +190,15 @@ export function SignupForm() {
           </div>
 
           {/* 소속 그룹 */}
-          <div>
-            <label
-              htmlFor="signup-group"
-              className="block text-xs font-semibold text-gray-500 mb-1.5 ml-1"
-            >
-              소속 그룹
-            </label>
-            <div className="relative">
-              <select
-                id="signup-group"
-                name="group_id"
-                value={form.group_id}
-                onChange={handleChange}
-                disabled={isLoading || isGroupLoading}
-                className={cn(
-                  INPUT_CLS,
-                  "appearance-none pr-10",
-                  !form.group_id && "text-gray-400"
-                )}
-              >
-                <option value="" disabled>
-                  {isGroupLoading ? "그룹 불러오는 중..." : "소속 그룹을 선택하세요"}
-                </option>
-                {groups.map((group) => (
-                  <option key={group.id} value={String(group.id)} className="text-gray-700">
-                    {group.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-              />
-            </div>
-          </div>
+          <FormSelect
+            label="소속 그룹"
+            name="group_id"
+            value={form.group_id}
+            onChange={handleChange}
+            disabled={isLoading || isGroupLoading}
+            placeholder={isGroupLoading ? "그룹 불러오는 중..." : "소속 그룹을 선택하세요"}
+            options={groups.map((g) => ({ value: String(g.id), label: g.name }))}
+          />
 
           {/* 회원가입 버튼 */}
           <Button
