@@ -62,6 +62,9 @@ export function LoginForm() {
               placeholder="아이디를 입력하세요"
               autoComplete="username"
               disabled={isLoading}
+              // 비밀번호 매니저/자동완성 확장이 hydration 전에 속성을 주입하면서
+              // 발생하는 "Extra attributes from the server" 경고를 무시한다.
+              suppressHydrationWarning
               className={cn(
                 "w-full px-4 !h-[46px] border border-gray-200 rounded-md bg-gray-50/50",
                 "text-sm transition-colors outline-none",
@@ -90,6 +93,7 @@ export function LoginForm() {
                 placeholder="비밀번호를 입력하세요"
                 autoComplete="current-password"
                 disabled={isLoading}
+                suppressHydrationWarning
                 className={cn(
                   "w-full px-4 pr-11 !h-[46px] border border-gray-200 rounded-md bg-gray-50/50",
                   "text-sm transition-colors outline-none",
