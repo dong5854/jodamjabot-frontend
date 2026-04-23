@@ -1,17 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, EyeOff, UserPlus, Loader2, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, UserPlus, Loader2, CheckCircle2, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useSignup } from "@/features/auth/hooks/useAuth";
 
@@ -114,6 +107,9 @@ export function SignupForm() {
               placeholder="3~50자, 영문·숫자·_·- 만 허용"
               autoComplete="username"
               disabled={isLoading}
+              // 비밀번호 매니저/자동완성 확장이 hydration 전에 속성을 주입하면서
+              // 발생하는 "Extra attributes from the server" 경고를 무시한다.
+              suppressHydrationWarning
               className={INPUT_CLS}
             />
           </div>
@@ -136,6 +132,7 @@ export function SignupForm() {
                 placeholder="8자 이상 입력하세요"
                 autoComplete="new-password"
                 disabled={isLoading}
+                suppressHydrationWarning
                 className={cn(INPUT_CLS, "pr-11")}
               />
               <button
@@ -172,6 +169,7 @@ export function SignupForm() {
                 placeholder="비밀번호를 다시 입력하세요"
                 autoComplete="new-password"
                 disabled={isLoading}
+                suppressHydrationWarning
                 className={cn(INPUT_CLS, "pr-11", {
                   "border-brand-green bg-white":
                     form.password &&
@@ -221,45 +219,33 @@ export function SignupForm() {
             >
               소속 그룹
             </label>
-            <Select
-              disabled={isLoading || isGroupLoading}
-              value={form.group_id}
-              onValueChange={(val) =>
-                handleChange({ target: { name: "group_id", value: val } })
-              }
-            >
-              <SelectTrigger
+            <div className="relative">
+              <select
                 id="signup-group"
+                name="group_id"
+                value={form.group_id}
+                onChange={handleChange}
+                disabled={isLoading || isGroupLoading}
                 className={cn(
-                  "w-full !h-[46px] px-4 flex items-center ring-offset-0",
-                  "border border-gray-200 rounded-md bg-gray-50/50 text-sm",
-                  "focus:outline-none focus:border-brand-green focus:ring-0",
-                  "focus-visible:ring-0 data-[state=open]:bg-white",
-                  "disabled:opacity-50 disabled:cursor-not-allowed"
+                  INPUT_CLS,
+                  "appearance-none pr-10",
+                  !form.group_id && "text-gray-400"
                 )}
               >
-                <SelectValue
-                  placeholder={
-                    isGroupLoading ? "그룹 불러오는 중..." : "소속 그룹을 선택하세요"
-                  }
-                >
-                  {form.group_id 
-                    ? groups.find((g) => String(g.id) === form.group_id)?.name 
-                    : ""}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent className="border border-gray-200 bg-white/95 backdrop-blur-xl shadow-lg py-2">
+                <option value="" disabled>
+                  {isGroupLoading ? "그룹 불러오는 중..." : "소속 그룹을 선택하세요"}
+                </option>
                 {groups.map((group) => (
-                  <SelectItem
-                    key={group.id}
-                    value={String(group.id)}
-                    className="py-3 pl-4 pr-10 text-sm font-medium text-gray-700 cursor-pointer focus:bg-green-50/70 focus:text-brand-green data-[state=checked]:bg-green-50 data-[state=checked]:text-brand-green"
-                  >
+                  <option key={group.id} value={String(group.id)} className="text-gray-700">
                     {group.name}
-                  </SelectItem>
+                  </option>
                 ))}
-              </SelectContent>
-            </Select>
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
+              />
+            </div>
           </div>
 
           {/* 회원가입 버튼 */}
