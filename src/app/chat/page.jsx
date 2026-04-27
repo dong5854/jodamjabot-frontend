@@ -22,6 +22,7 @@ const SUGGESTED_PROMPTS = [
     { label: "#회식 장소 추천해줘", href: "/chat?mode=option&theme=restaurant" },
     { label: "#탕비실 간식 추천해줘", href: "/chat?mode=option&theme=snack" },
     { label: "#파트원들로 사다리타기 만들어줘", href: "/chat?mode=option&theme=random" },
+    { label: "#우리 그룹으로 제비뽑기 해줘", href: "/chat?mode=option&theme=lucky_draw" },
 ];
 
 function ChatContent() {

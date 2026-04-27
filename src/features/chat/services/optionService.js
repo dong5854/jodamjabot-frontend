@@ -1,3 +1,6 @@
+import { apiClient } from "@/lib/apiClient";
+import { userService } from "@/services/api/userService";
+
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 export const optionService = {
@@ -31,6 +34,66 @@ export const optionService = {
         // 테스트용 터미널 로그 출력
         console.log(`[API POST 전송됨] 테마: ${theme}`, formData);
 
+        // 제비뽑기는 실제 백엔드 API 연동
+        if (theme === 'lucky_draw') {
+            try {
+                const response = await apiClient.post('/api/v1/lucky-draw/play', {
+                    group_name: formData.group_name,
+                    winner_count: parseInt(formData.winner_count, 10)
+                });
+                
+                if (!response.ok) {
+                    const errorJson = await response.json().catch(() => ({}));
+                    return `제비뽑기에 실패했습니다. ${errorJson.message || '다시 시도해 주세요.'}`;
+                }
+                
+                const data = await response.json();
+                const result = data.data || data; // 백엔드가 BaseResponse로 감쌌을 경우를 대비
+                
+                return `🎉 제비뽑기 결과가 나왔습니다!\n\n당첨자: ${result.winners.join(', ')}\n탈락자: ${result.losers.join(', ')}\n\n당첨된 분들 축하드립니다!`;
+            } catch (error) {
+                console.error("lucky draw error:", error);
+                return "네트워크 오류가 발생하여 제비뽑기 결과를 가져올 수 없습니다.";
+            }
+        }
+
+        // 사다리타기 방 생성 로직 모듈로 연동
+        if (theme === 'random') {
+            try {
+                // 1. 현재 사용자 정보 로드 (명시적으로 로드하여 그룹정보 및 ID 획득)
+                const user = await userService.fetchUserInfo();
+                
+                // 2. 사다리 상품 데이터 추출 (쉼표 파싱 후 공백제거)
+                const rawPrizes = formData.prizes || "";
+                const prizes = rawPrizes.split(',').map(p => p.trim()).filter(Boolean);
+                
+                if (prizes.length === 0) {
+                    return "올바른 항목(prizes)을 하나 이상 입력해 주세요.";
+                }
+
+                // 3. 백엔드 setup API 호출
+                const response = await apiClient.post('/api/v1/ladder-game/setup', {
+                    group_name: user.group.name,
+                    creator_id: user.id,
+                    prizes: prizes
+                });
+
+                if (!response.ok) {
+                    const errorJson = await response.json().catch(() => ({}));
+                    return `사다리타기 세팅에 실패했습니다. (사유: ${errorJson.message || '인원수가 일치하지 않거나 오류가 발생했습니다.'})`;
+                }
+
+                const resultBody = await response.json();
+                const setupData = resultBody.data || resultBody;
+                
+                return `✅ **${user.group.name}** 그룹원 전용 사다리타기 방이 개설되었습니다!\n${setupData.message}\n(사다리 투표 ID: ${setupData.vote_id})\n이제 동료들이 투표 시스템에서 번호를 고르면 전체 결과를 매칭할 수 있습니다.`;
+                
+            } catch (error) {
+                console.error("ladder-game setup error:", error);
+                return "네트워크 오류가 발생하여 사다리타기 방을 만들 수 없습니다.";
+            }
+        }
+
         // 테마별 Mock 응답
         switch(theme) {
             case 'restaurant':
@@ -38,9 +101,6 @@ export const optionService = {
             
             case 'snack':
                 return `탕비실 간식 리스트를 예산(${formData.budget || '미정'}) 내에서 구성해 보았습니다.\n\n- 제로칼로리 젤리 3박스\n- 고단백 에너지바 2박스\n- 견과류 믹스 대용량\n\n이렇게 주문하시면 인원(${formData.peopleCount || '미정'})이 드시기에 딱 맞을 것 같습니다. 바로 결제 링크를 생성해 드릴까요?`;
-                
-            case 'random':
-                return `전달해주신 인원(${formData.peopleCount || '미정'})과 요청사항을 바탕으로 공정한 사다리타기 세팅을 완료했습니다!\n\n당첨자: 김철수, 이영희\n축하합니다! 다시 추첨이 필요하시면 언제든 말씀해 주세요.`;
                 
             default:
                 return `전송해 주신 데이터(인원: ${formData.peopleCount}, 예산: ${formData.budget})를 성공적으로 분석했습니다.\n요청사항("${formData.additionalRequest}")도 모두 반영했습니다. 추가로 궁금한 점이 있으신가요?`;

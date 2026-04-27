@@ -5,13 +5,15 @@ import { Send } from "lucide-react";
 import { RestaurantForm, restaurantConfig } from "./forms/RestaurantForm";
 import { SnackForm, snackConfig } from "./forms/SnackForm";
 import { RandomForm, randomConfig } from "./forms/RandomForm";
+import { LuckyDrawForm, luckyDrawConfig } from "./forms/LuckyDrawForm";
 import { useOptionForm } from "../hooks/useOptionForm";
 
 // 테마별 폼과 메타데이터(안내문구, 요약로직)를 매핑하는 레지스트리
 const THEME_REGISTRY = {
     restaurant: { Component: RestaurantForm, ...restaurantConfig },
     snack: { Component: SnackForm, ...snackConfig },
-    random: { Component: RandomForm, ...randomConfig }
+    random: { Component: RandomForm, ...randomConfig },
+    lucky_draw: { Component: LuckyDrawForm, ...luckyDrawConfig }
 };
 
 export function OptionView({ theme }) {
