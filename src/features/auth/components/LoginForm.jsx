@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,11 @@ import { useLogin } from "@/features/auth/hooks/useAuth";
 export function LoginForm() {
   const { form, isLoading, error, handleChange, handleSubmit } = useLogin();
   const [showPassword, setShowPassword] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <div className="w-full max-w-md mx-auto">
@@ -44,7 +49,7 @@ export function LoginForm() {
         )}
 
         {/* 폼 */}
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit} method="POST" className="space-y-4" noValidate>
           {/* 아이디 */}
           <div>
             <label
@@ -62,8 +67,6 @@ export function LoginForm() {
               placeholder="아이디를 입력하세요"
               autoComplete="username"
               disabled={isLoading}
-              // 비밀번호 매니저/자동완성 확장이 hydration 전에 속성을 주입하면서
-              // 발생하는 "Extra attributes from the server" 경고를 무시한다.
               suppressHydrationWarning
               className={cn(
                 "w-full px-4 !h-[46px] border border-gray-200 rounded-md bg-gray-50/50",
@@ -122,7 +125,7 @@ export function LoginForm() {
           <Button
             id="login-submit-btn"
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || !mounted}
             className={cn(
               "w-full !h-[46px] mt-2 rounded-xl font-semibold text-sm text-white",
               "bg-gradient-to-r from-brand-green to-emerald-500",
@@ -138,7 +141,7 @@ export function LoginForm() {
               </span>
             ) : (
               <span className="flex items-center gap-2">
-                <LogIn className="w-4 h-4" />
+                {!mounted ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
                 로그인
               </span>
             )}
