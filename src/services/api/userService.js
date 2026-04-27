@@ -1,22 +1,48 @@
+import { apiClient } from "@/lib/apiClient";
+
 /**
- * 사용자 정보 API 서비스 껍데기 (Mock API)
- * 실제 백엔드가 연동될 때 내부의 로직을 진짜 fetch나 axios 호출로 교체하시면 됩니다.
+ * 사용자 정보 API 서비스
+ * Next.js Route Handler(/api/...)를 통해 호출하여 httpOnly 쿠키를 활용합니다.
  */
 export const userService = {
-    /**
-     * 현재 로그인된 사용자의 정보를 서버에서 가져옵니다.
-     * @returns {Promise<{userId: string, userRole: string, userSection: string}>}
-     */
-    async fetchUserInfo() {
-        // 실제 API의 네트워크 지연시간을 흉내내기 위한 딜레이 (0.5초)
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                resolve({
-                    userId: 'sjng',
-                    userRole: 'admin',
-                    userSection: 'GS',
-                });
-            }, 500);
-        });
+  /**
+   * 현재 로그인된 사용자의 정보를 가져옵니다.
+   * @returns {Promise<object>}
+   */
+  async fetchUserInfo() {
+    const res = await apiClient.get("/api/users/me");
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.message || "사용자 정보를 가져오는데 실패했습니다.");
     }
+    return json.data;
+  },
+
+  /**
+   * 전체 사용자 목록을 가져옵니다 (ADMIN 전용).
+   * @returns {Promise<Array>}
+   */
+  async fetchUsers() {
+    const res = await apiClient.get("/api/users");
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.message || "사용자 목록을 가져오는데 실패했습니다.");
+    }
+    return json.data;
+  },
+
+  /**
+   * 사용자의 권한을 업데이트합니다 (ADMIN 전용).
+   * @param {number} userId
+   * @param {string} role (USER, CULTURE_MANAGER, ADMIN)
+   * @returns {Promise<object>}
+   */
+  async updateUserRole(userId, role) {
+    const res = await apiClient.patch(`/api/users/${userId}/role`, { role });
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.message || "권한 업데이트에 실패했습니다.");
+    }
+    return json.data;
+  },
 };
