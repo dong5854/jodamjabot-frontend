@@ -9,7 +9,7 @@ export const userService = {
    * 현재 로그인된 사용자의 정보를 가져옵니다.
    * @returns {Promise<object>}
    */
-  async fetchUserInfo() {
+  fetchUserInfo: async function() {
     const res = await apiClient.get("/api/users/me");
     const json = await res.json();
     if (!res.ok) {
@@ -22,7 +22,7 @@ export const userService = {
    * 전체 사용자 목록을 가져옵니다 (ADMIN 전용).
    * @returns {Promise<Array>}
    */
-  async fetchUsers() {
+  fetchUsers: async function() {
     const res = await apiClient.get("/api/users");
     const json = await res.json();
     if (!res.ok) {
@@ -37,11 +37,30 @@ export const userService = {
    * @param {string} role (USER, CULTURE_MANAGER, ADMIN)
    * @returns {Promise<object>}
    */
-  async updateUserRole(userId, role) {
+  updateUserRole: async function(userId, role) {
     const res = await apiClient.patch(`/api/users/${userId}/role`, { role });
     const json = await res.json();
     if (!res.ok) {
       throw new Error(json.message || "권한 업데이트에 실패했습니다.");
+    }
+    return json.data;
+  },
+
+  /**
+   * 사용자의 비밀번호를 강제로 초기화합니다 (ADMIN 전용).
+   * @param {string} username
+   * @param {string} newPassword
+   * @returns {Promise<object>}
+   */
+  resetPassword: async function(username, newPassword) {
+    const res = await apiClient.post("/api/users/reset-password", {
+      username,
+      new_password: newPassword,
+    });
+
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.message || "비밀번호 초기화에 실패했습니다.");
     }
     return json.data;
   },
