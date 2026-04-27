@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { userService } from "@/services/api/userService";
-import { Shield, User, Loader2, AlertCircle, Check } from "lucide-react";
+import { Shield, User, Loader2, AlertCircle, Check, Key, Lock } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { FormSelect } from "@/components/common/FormControls";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
+import { PasswordResetModal } from "@/components/common/PasswordResetModal";
 
 const ROLE_LABELS = {
   USER: "사용자",
@@ -20,12 +21,18 @@ export default function AdminDashboard() {
   const [error, setError] = useState(null);
   const [isUpdating, setIsUpdating] = useState(null);
 
-  // 모달 상태
+  // 권한 변경 모달 상태
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
     userId: null,
     userName: "",
     newRole: null,
+  });
+
+  // 비밀번호 초기화 모달 상태
+  const [resetModal, setResetModal] = useState({
+    isOpen: false,
+    username: "",
   });
 
   const loadUsers = useCallback(async () => {
@@ -72,6 +79,20 @@ export default function AdminDashboard() {
     }
   };
 
+  // 비밀번호 초기화 수행
+  const handleResetPassword = async (newPassword) => {
+    setIsUpdating(resetModal.username); // username을 키로 사용
+    try {
+      await userService.resetPassword(resetModal.username, newPassword);
+      setResetModal(prev => ({ ...prev, isOpen: false }));
+      alert(`'${resetModal.username}' 사용자의 비밀번호가 성공적으로 초기화되었습니다.`);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setIsUpdating(null);
+    }
+  };
+
   const stats = [
     { name: "총 사용자 수", value: `${users.length}명` },
     { name: "관리자 수", value: `${users.filter(u => u.role === "ADMIN").length}명` },
@@ -104,7 +125,7 @@ export default function AdminDashboard() {
       {/* 사용자 관리 섹션 */}
       <div className="bg-white shadow rounded-lg">
         <div className="px-4 py-5 border-b border-gray-200 sm:px-6 flex justify-between items-center">
-          <h3 className="text-lg font-medium leading-6 text-gray-900">사용자 권한 관리</h3>
+          <h3 className="text-lg font-medium leading-6 text-gray-900">사용자 계정 관리</h3>
           <button 
             onClick={loadUsers}
             className="text-sm text-indigo-600 hover:text-indigo-900 font-medium"
@@ -132,7 +153,7 @@ export default function AdminDashboard() {
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">사용자</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">그룹</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">권한 설정</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">계정 설정</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -161,6 +182,13 @@ export default function AdminDashboard() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <div className="flex justify-end items-center gap-3">
+                        <button
+                          onClick={() => setResetModal({ isOpen: true, username: user.username })}
+                          className="p-2 text-gray-400 hover:text-indigo-600 transition-colors rounded-lg hover:bg-indigo-50"
+                          title="비밀번호 초기화"
+                        >
+                          <Key className="w-4 h-4" />
+                        </button>
                         <div className="w-52">
                           <FormSelect
                             disabled={user.username === currentUserId || isUpdating === user.id}
@@ -174,7 +202,7 @@ export default function AdminDashboard() {
                           />
                         </div>
                         <div className="w-5 flex justify-center">
-                          {isUpdating === user.id && (
+                          {(isUpdating === user.id || isUpdating === user.username) && (
                             <Loader2 className="w-4 h-4 text-indigo-500 animate-spin" />
                           )}
                         </div>
@@ -188,16 +216,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="bg-white shadow rounded-lg p-6">
-        <div className="flex items-center space-x-2 text-amber-600 mb-4">
-          <AlertCircle className="w-5 h-5" />
-          <h3 className="text-lg font-medium leading-6 text-gray-900">시스템 공지</h3>
-        </div>
-        <p className="text-sm text-gray-600">
-          비밀번호 초기화 기능은 현재 백엔드에서 준비 중입니다. 급한 계정 복구가 필요한 경우 DB 관리자에게 문의해 주세요.
-        </p>
-      </div>
-
       {/* 권한 변경 확인 모달 */}
       <ConfirmModal
         isOpen={confirmModal.isOpen}
@@ -207,6 +225,15 @@ export default function AdminDashboard() {
         message={`'${confirmModal.userName}' 사용자의 권한을 '${ROLE_LABELS[confirmModal.newRole]}' 권한으로 변경하시겠습니까?`}
         confirmText="변경하기"
         cancelText="취소"
+      />
+
+      {/* 비밀번호 초기화 모달 */}
+      <PasswordResetModal
+        isOpen={resetModal.isOpen}
+        username={resetModal.username}
+        onClose={() => setResetModal(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={handleResetPassword}
+        isLoading={isUpdating === resetModal.username}
       />
     </div>
   );
