@@ -72,18 +72,24 @@ export const optionService = {
                 }
 
                 if (prizes.length === 0) {
-                    return "올바른 항목(prizes)을 하나 이상 입력해 주세요.";
+                    return "당첨 항목을 하나 이상 입력해 주세요.";
                 }
                 
-                if (prizes.length !== formData.participant_ids.length) {
-                    return `상품 개수(${prizes.length}개)와 선택된 참여자 수(${formData.participant_ids.length}명)가 일치해야 합니다.`;
+                if (prizes.length > formData.participant_ids.length) {
+                    return `당첨 항목 수(${prizes.length}개)가 전체 참여자 수(${formData.participant_ids.length}명)보다 많습니다.`;
+                }
+
+                // 참여자 수와 맞추기 위해 부족한 만큼 '꽝' 자동 추가
+                const finalPrizes = [...prizes];
+                while (finalPrizes.length < formData.participant_ids.length) {
+                    finalPrizes.push("꽝");
                 }
 
                 // 3. 백엔드 setup API 호출
                 const response = await apiClient.post('/api/v1/ladder-game/setup', {
                     group_name: formData.group_name,
                     creator_id: user.id,
-                    prizes: prizes,
+                    prizes: finalPrizes,
                     participant_ids: formData.participant_ids
                 });
 

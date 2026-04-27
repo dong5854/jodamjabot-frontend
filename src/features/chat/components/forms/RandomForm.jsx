@@ -3,12 +3,12 @@ import { FormTextarea, FormSelect } from "@/components/common/FormControls";
 import { apiClient } from "@/lib/apiClient";
 
 export const randomConfig = {
-    greeting: "사다리타기 게임을 세팅해 드릴게요! 참여할 그룹과 인원을 선택하고, 인원에 맞게 당첨 항목을 쉼표로 나열해주세요.",
+    greeting: "사다리타기 게임을 세팅해 드릴게요! 참여할 그룹과 명단을 고르고, '당첨'될 항목들만 쉼표로 나열해주세요. (나머지 인원은 자동으로 '꽝' 처리됩니다)",
     getSummary: (formData) => {
         const parts = [];
         if (formData.group_name) parts.push(`- 선택된 그룹: ${formData.group_name}`);
         if (formData.participant_ids) parts.push(`- 참여 인원: ${formData.participant_ids.length}명`);
-        if (formData.prizes) parts.push(`- 당첨/꽝 항목 내역: ${formData.prizes}`);
+        if (formData.prizes) parts.push(`- 당첨 항목 설정: ${formData.prizes}`);
         return parts.length > 0 ? parts.join('\n') : '입력 내용 없음';
     }
 };
@@ -98,12 +98,12 @@ export function RandomForm({ formData, onChange, isLoading }) {
             )}
 
             <FormTextarea 
-                label={`선택된 인원 수(${(formData.participant_ids || []).length}명)에 맞춰 항목을 나열해주세요`}
+                label={`당첨 항목 입력 (남은 ${(formData.participant_ids || []).length - (formData.prizes?.split(',').filter(p => p.trim()).length || 0)}명은 자동으로 '꽝' 처리됩니다)`}
                 name="prizes"
                 value={formData.prizes || ""}
                 onChange={onChange}
                 disabled={isLoading}
-                placeholder="예: 간식 쏘기, 면제, 카페 쏘기, 꽝"
+                placeholder="예: 간식 쏘기, 카페 쏘기"
             />
         </div>
     );
