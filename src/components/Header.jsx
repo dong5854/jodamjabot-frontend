@@ -3,12 +3,12 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { LayoutGrid, LogIn, LogOut } from "lucide-react";
+import { LayoutGrid, LogIn, LogOut, Shield } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 
 export function Header() {
-    const { isAuthenticated, logout } = useUser();
+    const { isAuthenticated, userRole, logout } = useUser();
     // 서버/클라 첫 렌더는 아무것도 그리지 않는다.
     // - 브라우저 확장(비밀번호 매니저, 번역기 등)이 hydration 전에 <header> 내부에
     //   <div> 를 주입해 "Did not expect server HTML to contain a <div> in <div>" 경고를
@@ -48,6 +48,19 @@ export function Header() {
                     <LayoutGrid className="w-4 h-4 mr-1.5" />
                     <span className="hidden sm:inline">Board</span>
                 </Link>
+
+                {isAuthenticated && userRole === "ADMIN" && (
+                    <Link
+                        href="/admin"
+                        className={cn(
+                            buttonVariants({ variant: "ghost", size: "sm" }),
+                            "text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-xl"
+                        )}
+                    >
+                        <Shield className="w-4 h-4 mr-1.5" />
+                        <span className="hidden sm:inline">Admin</span>
+                    </Link>
+                )}
 
                 <div className="w-[1px] h-4 bg-gray-200 mx-1" />
 
