@@ -60,22 +60,31 @@ export const optionService = {
         // 사다리타기 방 생성 로직 모듈로 연동
         if (theme === 'random') {
             try {
-                // 1. 현재 사용자 정보 로드 (명시적으로 로드하여 그룹정보 및 ID 획득)
+                // 1. 현재 사용자 정보 로드 (명시적으로 로드하여 작성자 ID 획득)
                 const user = await userService.fetchUserInfo();
                 
                 // 2. 사다리 상품 데이터 추출 (쉼표 파싱 후 공백제거)
                 const rawPrizes = formData.prizes || "";
                 const prizes = rawPrizes.split(',').map(p => p.trim()).filter(Boolean);
                 
+                if (!formData.group_name || !(formData.participant_ids?.length > 0)) {
+                    return "대상 그룹과 참여자를 1명 이상 명확히 선택해 주세요.";
+                }
+
                 if (prizes.length === 0) {
                     return "올바른 항목(prizes)을 하나 이상 입력해 주세요.";
+                }
+                
+                if (prizes.length !== formData.participant_ids.length) {
+                    return `상품 개수(${prizes.length}개)와 선택된 참여자 수(${formData.participant_ids.length}명)가 일치해야 합니다.`;
                 }
 
                 // 3. 백엔드 setup API 호출
                 const response = await apiClient.post('/api/v1/ladder-game/setup', {
-                    group_name: user.group.name,
+                    group_name: formData.group_name,
                     creator_id: user.id,
-                    prizes: prizes
+                    prizes: prizes,
+                    participant_ids: formData.participant_ids
                 });
 
                 if (!response.ok) {
