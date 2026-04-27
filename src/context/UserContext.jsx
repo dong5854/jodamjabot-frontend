@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { authService } from "@/features/auth/services/authService";
 
 // Context 생성
@@ -29,6 +30,7 @@ function checkIsAuthenticated() {
 export function UserProvider({ children }) {
   const [user, setUser] = useState(null); // null = 미인증
   const [isLoading, setIsLoading] = useState(true); // 초기 인증 상태 확인 중
+  const router = useRouter();
 
   // 앱 초기화 시 쿠키 기반으로 로그인 상태 복원
   useEffect(() => {
@@ -83,9 +85,9 @@ export function UserProvider({ children }) {
     } finally {
       setUser(null);
       sessionStorage.clear(); // 모든 세션 데이터 삭제
-      window.location.href = "/login";
+      router.push("/login");
     }
-  }, []);
+  }, [router]);
 
   const value = {
     user,
