@@ -1,3 +1,5 @@
+import { scheduleRequestService } from "./scheduleRequestService";
+
 // Mock API delay simulator
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -9,6 +11,15 @@ export const chatService = {
      * @returns {Promise<string>} The AI's response
      */
     async sendMessage(message) {
+        // 1. 일정 요청 처리 여부 확인 (Parsing + API call)
+        // 실제 운영 환경에서는 context에서 userId를 가져와야 함
+        const mockUserId = 1;
+        const scheduleResult = await scheduleRequestService.handleScheduleRequest(message, mockUserId);
+        
+        if (scheduleResult.handled) {
+            return scheduleResult.response;
+        }
+
         // 실제 네트워크 요청처럼 1초 대기
         await delay(1000); 
         
