@@ -46,6 +46,7 @@ export async function POST(request) {
     }
 
     const { access_token, refresh_token } = json.data;
+
     const accessPayload = JSON.parse(
       Buffer.from(access_token.split(".")[1], "base64url").toString("utf-8")
     );

@@ -32,26 +32,42 @@ export function UserProvider({ children }) {
 
   // 앱 초기화 시 쿠키 기반으로 로그인 상태 복원
   useEffect(() => {
-    if (checkIsAuthenticated()) {
-      // access_token_exp가 유효하면 로그인 상태로 간주.
-      // 실제 사용자 정보는 쿠키의 JWT payload에서 복원하거나
-      // /api/v1/users/me 등을 호출해 가져올 수 있습니다.
-      // 여기서는 쿠키 존재 여부만으로 '로그인됨' 처리하고,
-      // 사용자 정보는 로그인 시 Context에 저장된 값을 유지합니다.
-      // (새로고침 시 사용자 정보가 날아가는 이슈는 추후 /users/me 연동으로 해결)
-      const storedUser = sessionStorage.getItem("jodami_user");
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-        } catch {
-          setUser({ userId: null, userRole: null });
+    async function initAuth() {
+      if (checkIsAuthenticated()) {
+        const storedUser = sessionStorage.getItem("jodami_user");
+        if (storedUser) {
+          try {
+            setUser(JSON.parse(storedUser));
+          } catch {
+            setUser({ userId: null, userRole: null });
+          }
+        } else {
+          // 쿠키는 있지만 sessionStorage가 없는 경우: /users/me 호출해 복구 시도
+          try {
+            const { apiClient } = await import("@/lib/apiClient");
+            const res = await apiClient.get("/api/v1/users/me");
+            if (res.ok) {
+              const result = await res.json();
+              const userData = {
+                userId: result.data.id,
+                username: result.data.username,
+                userRole: result.data.role,
+                userSection: result.data.group?.name
+              };
+              setUser(userData);
+              sessionStorage.setItem("jodami_user", JSON.stringify(userData));
+            } else {
+              setUser({ userId: null, userRole: null });
+            }
+          } catch (err) {
+            console.error("사용자 정보 복구 실패:", err);
+            setUser({ userId: null, userRole: null });
+          }
         }
-      } else {
-        // 쿠키는 있지만 sessionStorage가 없는 경우: 최소 인증 상태로 설정
-        setUser({ userId: null, userRole: null });
       }
+      setIsLoading(false);
     }
-    setIsLoading(false);
+    initAuth();
   }, []);
 
   /**

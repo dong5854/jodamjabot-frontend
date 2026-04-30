@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+export const dynamic = "force-dynamic";
+
 /**
  * 범용 API 프록시 핸들러
  * Next.js Route Handler를 통해 들어오는 모든 /api/v1/* 요청을 FastAPI 백엔드로 포워딩합니다.
@@ -16,6 +18,10 @@ async function proxyRequest(request, { params }) {
   const backendUrl = `${BACKEND_URL}/api/v1/${apiPath}${url.search}`;
 
   // 쿠키에서 access_token 추출
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessToken = request.cookies.get("access_token")?.value;
+
+  // 쿠키에서 access_token 추출
   const accessToken = request.cookies.get("access_token")?.value;
 
   // 헤더 구성
@@ -24,6 +30,7 @@ async function proxyRequest(request, { params }) {
   headers.delete("host");
   headers.delete("origin");
   headers.delete("referer");
+  headers.delete("cookie"); // 원본 쿠키 제거 (Authorization 헤더로 대체됨)
 
   if (accessToken) {
     headers.set("Authorization", `Bearer ${accessToken}`);
@@ -49,6 +56,16 @@ async function proxyRequest(request, { params }) {
     // 응답을 그대로 클라이언트로 전달 (스트림 방식)
     const responseHeaders = new Headers(backendRes.headers);
     responseHeaders.delete("content-encoding"); // 클라이언트-서버 간 압축 충돌 방지
+    
+    // 401 에러인 경우 더 명확히 로깅
+    if (backendRes.status === 401) {
+      console.error(`[Proxy] 401 Unauthorized from backend for ${backendUrl}`);
+    }
+
+    // 캐싱 방지 헤더 강제 주입
+    responseHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    responseHeaders.set("Pragma", "no-cache");
+    responseHeaders.set("Expires", "0");
 
     return new NextResponse(backendRes.body, {
       status: backendRes.status,

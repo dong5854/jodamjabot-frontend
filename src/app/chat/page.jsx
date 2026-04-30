@@ -32,9 +32,21 @@ function ChatContent() {
     const query = searchParams.get("q");
 
     const handleChatSubmit = (text) => {
-        // 입력 키워드에 summary(또는 썸머리, 공지)가 포함되면 공지 생성 페이지로 라우팅
+        // 1. 공지/서머리 관련
         if (text.toLowerCase().includes("summary") || text.includes("썸머리") || text.includes("공지")) {
             router.push("/board/notice/generate");
+            return;
+        }
+
+        // 2. 제비뽑기 관련
+        if (text.includes("제비뽑기")) {
+            router.push("/chat?mode=option&theme=lucky_draw");
+            return;
+        }
+
+        // 3. 사다리타기 관련
+        if (text.includes("사다리타기")) {
+            router.push("/chat?mode=option&theme=random");
             return;
         }
 

@@ -19,7 +19,7 @@ export const optionService = {
         if (theme === 'lucky_draw') {
             try {
                 const response = await apiClient.post('/api/v1/lucky-draw/play', {
-                    group_name: formData.group_name,
+                    group_names: formData.group_names,
                     winner_count: parseInt(formData.winner_count, 10)
                 });
                 
