@@ -51,7 +51,7 @@
 - **커스텀 훅 (Custom Hooks)**: UI와 Service를 연결하기 위해 커스텀 훅(예: `useChat.js`)을 반드시 거치도록 설계합니다. 훅 내부에서 상태(`data`, `isLoading` 등)와 로직을 관리하며, UI 컴포넌트에는 결과값만 주입(Inject)하는 방식을 따릅니다.
 
 ## 8. State Management
-- 전역 상태는 Zustand 또는 React Context를 사용합니다.
+- 전역 상태는 React Context를 사용합니다.
 - agent 관련 상태는 `.agents/memory`에서 관리합니다.
 - UI 상태는 컴포넌트 내부에서 관리합니다.
 

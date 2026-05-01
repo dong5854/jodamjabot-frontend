@@ -31,7 +31,13 @@ function ChatContent() {
     const query = searchParams.get("q");
 
     const handleChatSubmit = (text) => {
-        // mode=converse로 라우팅
+        // 입력 키워드에 summary(또는 썸머리, 공지)가 포함되면 공지 생성 페이지로 라우팅
+        if (text.toLowerCase().includes("summary") || text.includes("썸머리") || text.includes("공지")) {
+            router.push("/board/notice/generate");
+            return;
+        }
+
+        // 기본은 mode=converse로 라우팅
         router.push(`/chat?mode=converse&q=${encodeURIComponent(text)}`);
     };
 

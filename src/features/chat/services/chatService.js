@@ -5,8 +5,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 export const chatService = {
     /**
-     * Send a message to the AI and get a mock response
-     * 실제 백엔드 API가 완성되면 이 부분을 fetch나 axios 호출로 변경합니다.
+     * Send a message to the AI and get a response
      * @param {string} message - The user's message
      * @returns {Promise<string>} The AI's response
      */
@@ -41,9 +40,28 @@ export const chatService = {
         }
         if (message.includes("안녕")) {
             return "안녕하세요! 조직문화담당자님. 오늘 하루도 파이팅입니다. 어떤 고민이 있으신가요?";
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+            const response = await fetch(`${apiUrl}/api/agent/invoke`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    input: { query: message }
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("서버에서 오류가 발생했습니다.");
+            }
+
+            const data = await response.json();
+            // LangServe Agent response format: { output: { answer: "...", confidence: ... } }
+            return data?.output?.answer || "결과를 받아오지 못했습니다.";
+        } catch (error) {
+            console.error("Agent Error:", error);
+            return "AI에게 메시지를 전달하는 과정에서 오류가 발생했습니다.";
         }
-        
-        // 기본 응답
-        return "말씀하신 부분에 대해 제가 충분히 이해했습니다. 더 구체적인 정보나 제약 조건이 있다면 함께 알려주시겠어요? 최적의 아이디어를 제안해 드릴게요!";
     }
 };
