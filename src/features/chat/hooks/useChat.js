@@ -1,10 +1,12 @@
 import { useState, useCallback, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { chatService } from "../services/chatService";
 
 export function useChat(initialQuery) {
     const [messages, setMessages] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const hasInitialized = useRef(false);
+    const router = useRouter();
 
     const sendMessage = useCallback(async (text) => {
         if (!text.trim() || isLoading) return;
@@ -15,10 +17,22 @@ export function useChat(initialQuery) {
 
         try {
             // 2. 서비스 레이어를 통해 백엔드(Mock API) 호출
-            const responseText = await chatService.sendMessage(text);
+            const result = await chatService.sendMessage(text);
+            
+            const responseText = typeof result === "string" ? result : result.text;
             
             // 3. AI 응답 추가
             setMessages((prev) => [...prev, { role: "assistant", content: responseText }]);
+
+            // 4. 리다이렉트 지시가 있다면 이동
+            if (result.redirectUrl) {
+                // 회식 투표 시나리오(/vote/ 패턴)의 경우 자동 이동(리다이렉트) 중단
+                if (!result.redirectUrl.includes('/vote/')) {
+                    setTimeout(() => {
+                        router.push(result.redirectUrl);
+                    }, 1500); // 사용자가 메시지를 읽을 수 있도록 약간의 딜레이 부여
+                }
+            }
         } catch (error) {
             console.error("Failed to send message:", error);
             setMessages((prev) => [...prev, { role: "assistant", content: "죄송합니다. 네트워크 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." }]);

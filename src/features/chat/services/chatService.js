@@ -20,6 +20,12 @@ export const chatService = {
             return scheduleResult.response;
         }
 
+        // 2. 일정 컨펌 요청 처리 여부 확인
+        const confirmResult = await scheduleRequestService.handleConfirmRequest(message);
+        if (confirmResult.handled) {
+            return confirmResult.response;
+        }
+
         // 실제 네트워크 요청처럼 1초 대기
         await delay(1000); 
         
