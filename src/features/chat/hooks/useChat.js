@@ -39,7 +39,7 @@ export function useChat(initialQuery) {
         } finally {
             setIsLoading(false);
         }
-    }, [isLoading]);
+    }, [isLoading, router]);
 
     // 초기 파라미터(initialQuery)가 있을 경우 처음 마운트 시 1회 자동 전송
     useEffect(() => {
