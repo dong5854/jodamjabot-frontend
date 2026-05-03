@@ -1,4 +1,3 @@
-import "../globals.css";
 
 export const metadata = {
   title: "JODAMI - 인증",

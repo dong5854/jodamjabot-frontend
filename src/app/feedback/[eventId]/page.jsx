@@ -1,7 +1,7 @@
 "use client";
 
 import { useFeedback } from "@/features/feedback/hooks/useFeedback";
-import { ThumbsUp, ThumbsDown, CheckCircle } from "lucide-react";
+import { ThumbsUp, ThumbsDown, CheckCircle, Calendar, MapPin, Utensils, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -16,8 +16,38 @@ export default function FeedbackPage({ params }) {
     isSubmitting,
     isSuccess,
     error,
+    eventInfo,
+    isLoading,
     handleSubmit,
   } = useFeedback(eventId);
+
+  if (isLoading) {
+    return (
+      <main className="flex flex-col items-center justify-center flex-grow h-full bg-gray-50 px-4 pt-12 pb-24">
+        <div className="text-gray-500 animate-pulse">행사 정보를 불러오고 있습니다...</div>
+      </main>
+    );
+  }
+
+  if (error === "행사 정보가 없습니다.") {
+    return (
+      <main className="flex flex-col items-center justify-center flex-grow h-full bg-gray-50 px-4 pt-12 pb-24">
+        <div className="w-full max-w-2xl px-4 flex flex-col items-center text-center bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+          <AlertCircle className="w-16 h-16 text-red-400 mb-4" />
+          <h1 className="text-2xl font-bold text-gray-700 mb-2">행사 정보가 없습니다</h1>
+          <p className="text-gray-500">
+            요청하신 행사 정보를 찾을 수 없습니다. 올바른 링크인지 확인해 주세요.
+          </p>
+          <Button 
+            onClick={() => window.location.href = '/'}
+            className="mt-6 bg-gray-100 text-gray-600 hover:bg-gray-200 border-none shadow-none"
+          >
+            홈으로 돌아가기
+          </Button>
+        </div>
+      </main>
+    );
+  }
 
   if (isSuccess) {
     return (
@@ -44,6 +74,55 @@ export default function FeedbackPage({ params }) {
             참여자님의 소중한 피드백이 다음 행사를 더욱 풍성하게 만듭니다.
           </p>
         </div>
+
+        {eventInfo && (
+          <div className="w-full bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-8">
+            <div className="bg-gradient-to-r from-brand-green/10 to-brand-yellow/10 px-6 py-4 border-b border-gray-50">
+              <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                {eventInfo.event_name}
+              </h2>
+            </div>
+            <div className="p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-sm text-gray-600">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-brand-green/10 flex items-center justify-center flex-shrink-0 text-brand-green">
+                    <Calendar className="w-4 h-4" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-xs text-gray-400">일시</span>
+                    <span className="font-medium text-gray-900 leading-tight mt-0.5">
+                      {eventInfo.final_date || `${eventInfo.target_month}월`} {eventInfo.meal_type === "LUNCH" ? "점심" : "저녁"}
+                    </span>
+                  </div>
+                </div>
+                
+                {eventInfo.final_restaurant && (
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0 text-blue-500">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-xs text-gray-400">장소</span>
+                      <span className="font-medium text-gray-900 leading-tight mt-0.5">{eventInfo.final_restaurant}</span>
+                    </div>
+                  </div>
+                )}
+                
+                {eventInfo.final_menu && (
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center flex-shrink-0 text-orange-500">
+                      <Utensils className="w-4 h-4" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-xs text-gray-400">메뉴</span>
+                      <span className="font-medium text-gray-900 leading-tight mt-0.5">{eventInfo.final_menu}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="w-full flex flex-col gap-6 bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-100">
           <div className="flex flex-col gap-3">
