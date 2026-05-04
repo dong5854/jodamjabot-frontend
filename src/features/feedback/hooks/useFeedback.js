@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { feedbackService } from "../services/feedbackService";
 
 export const useFeedback = (eventId) => {
@@ -7,6 +7,28 @@ export const useFeedback = (eventId) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState(null);
+  const [eventInfo, setEventInfo] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!eventId) return;
+
+    const fetchEventInfo = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const data = await feedbackService.getEvent(eventId);
+        setEventInfo(data);
+      } catch (err) {
+        console.error("Failed to fetch event info:", err);
+        setError("행사 정보가 없습니다.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchEventInfo();
+  }, [eventId]);
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
@@ -43,6 +65,8 @@ export const useFeedback = (eventId) => {
     isSubmitting,
     isSuccess,
     error,
+    eventInfo,
+    isLoading,
     handleSubmit,
   };
 };

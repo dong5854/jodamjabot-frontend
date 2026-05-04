@@ -14,6 +14,7 @@
  *   const data = await apiClient.get("/api/v1/some-endpoint");
  */
 
+const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const REFRESH_ENDPOINT = "/api/auth/refresh";
 const LOGIN_PATH = "/login";
 /** 만료까지 남은 시간이 이 값(초) 이하면 사전 갱신 */
@@ -110,7 +111,10 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
   }
 
   // 2. 요청 실행 (credentials: include 로 쿠키 자동 전송)
-  const response = await fetch(url, {
+  // /api/v1/ 으로 시작하는 요청은 백엔드로 직접 전송
+  const requestUrl = url.startsWith("/api/v1") ? `${BACKEND_URL}${url}` : url;
+
+  const response = await fetch(requestUrl, {
     ...options,
     credentials: "include",
     headers: {
@@ -134,6 +138,7 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
       redirectToLogin(typeof window !== "undefined" ? window.location.pathname : undefined);
       throw new Error("인증이 만료되었습니다. 로그인 페이지로 이동합니다.");
     }
+
   }
 
   return response;

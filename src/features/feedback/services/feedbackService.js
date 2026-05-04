@@ -23,4 +23,23 @@ export const feedbackService = {
       throw error;
     }
   },
+
+  /**
+   * 행사 정보를 조회합니다.
+   * @param {string|number} eventId 행사 ID
+   * @returns {Promise<Object>}
+   */
+  getEvent: async (eventId) => {
+    try {
+      const response = await apiClient.get(`/api/v1/events/${eventId}`);
+      if (!response.ok) {
+        throw new Error("행사 정보를 가져오는 데 실패했습니다.");
+      }
+      const result = await response.json();
+      return result.data;
+    } catch (error) {
+      console.error("feedbackService.getEvent error:", error);
+      throw error;
+    }
+  },
 };

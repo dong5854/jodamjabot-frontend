@@ -1,5 +1,5 @@
 import localFont from "next/font/local";
-import "./globals.css";
+import "@/app/globals.css";
 import { Header } from "@/components/Header";
 import { UserProvider } from "@/context/UserContext";
 
