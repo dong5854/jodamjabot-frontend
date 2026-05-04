@@ -105,11 +105,12 @@ function redirectToLogin(redirectTo) {
  * 인터셉터가 내장된 fetch 래퍼.
  * @param {string} url - 요청 URL (Next.js Route Handler 또는 FastAPI 직접 경로)
  * @param {RequestInit} [options]
+ * @param {boolean} [isRetry] - 재시도 여부 (무한 루프 방지)
  * @returns {Promise<Response>}
  */
-async function fetchWithAuth(url, options = {}) {
-  // 1. 만료 사전 확인 → 갱신 시도
-  if (isAccessTokenExpired()) {
+async function fetchWithAuth(url, options = {}, isRetry = false) {
+  // 1. 만료 사전 확인 → 갱신 시도 (최초 요청 시에만 수행)
+  if (!isRetry && isAccessTokenExpired()) {
     const refreshed = await refreshAccessToken();
     if (!refreshed) {
       redirectToLogin(typeof window !== "undefined" ? window.location.pathname : undefined);
@@ -131,6 +132,14 @@ async function fetchWithAuth(url, options = {}) {
     ...options.headers,
     ...(token ? { "Authorization": `Bearer ${token}` } : {}),
   };
+  // 재시도시 브라우저가 쿠키 저장소를 업데이트할 시간을 주기 위해 지연 추가
+  if (isRetry) {
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
+
+  // 2. 요청 실행 (credentials: include 로 쿠키 자동 전송)
+  // Next.js Route Handler(/api/v1/[...path])를 통하도록 원본 URL을 그대로 사용합니다.
+  const requestUrl = url;
 
   const response = await fetch(requestUrl, {
     ...options,
@@ -138,10 +147,18 @@ async function fetchWithAuth(url, options = {}) {
     headers,
   });
 
-  // 3. 401 응답 → 토큰 갱신 재시도
-  if (response.status === 401) {
+  // 3. 401 응답 → 토큰 갱신 후 딱 한 번만 재시도
+  if (response.status === 401 && !isRetry) {
+    const oldExp = document.cookie.match(/access_token_exp=([^;]+)/)?.[1];
+    console.warn(`[apiClient] 401 Unauthorized for ${url}. Attempting token refresh... (Old Exp: ${oldExp})`);
+    
     const refreshed = await refreshAccessToken();
-    if (!refreshed) {
+    
+    if (refreshed) {
+      // 갱신 성공 → 원래 요청 재시도
+      return fetchWithAuth(url, options, true);
+    } else {
+      console.error(`[apiClient] Refresh failed for ${url}. Redirecting to login.`);
       redirectToLogin(typeof window !== "undefined" ? window.location.pathname : undefined);
       throw new Error("인증이 만료되었습니다. 로그인 페이지로 이동합니다.");
     }

@@ -374,3 +374,106 @@ export function FormRadioGroup({ label, name, value, onChange, disabled, options
         </div>
     );
 }
+
+/**
+ * 다중 선택을 위한 공용 폼 컴포넌트 (멀티 셀렉트)
+ * @param {Object} props
+ * @param {string} [props.label] - 상단 레이블
+ * @param {string} props.name - 필드명
+ * @param {Array<string>} [props.value] - 선택된 값들의 배열
+ * @param {Function} props.onChange - 변경 핸들러
+ * @param {Array<{value: string, label: string}>} props.options - 옵션 목록
+ * @param {boolean} [props.disabled] - 비활성화 여부
+ * @param {string} [props.placeholder] - 선택되지 않았을 때 표시할 텍스트
+ */
+export function FormMultiSelect({ label, name, value = [], onChange, options, disabled, placeholder }) {
+    const [open, setOpen] = useState(false);
+    const rootRef = useRef(null);
+    const listboxId = useId();
+
+    // 바깥 클릭 시 닫기
+    useEffect(() => {
+        if (!open) return undefined;
+        const handlePointerDown = (e) => {
+            if (!rootRef.current?.contains(e.target)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener("pointerdown", handlePointerDown);
+        return () => document.removeEventListener("pointerdown", handlePointerDown);
+    }, [open]);
+
+    const handleToggle = (val) => {
+        const nextValue = value.includes(val)
+            ? value.filter(v => v !== val)
+            : [...value, val];
+        onChange({ target: { name, value: nextValue } });
+    };
+
+    const selectedLabels = options
+        .filter(opt => value.includes(opt.value))
+        .map(opt => opt.label);
+
+    return (
+        <div ref={rootRef} className="relative">
+            {label && (
+                <label className="block text-xs font-semibold text-gray-500 mb-1.5 ml-1">
+                    {label}
+                </label>
+            )}
+            <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                aria-controls={listboxId}
+                disabled={disabled}
+                onClick={() => !disabled && setOpen(!open)}
+                className={cn(
+                    COMMON_CLASSES.selectTrigger,
+                    "justify-between gap-2 text-left",
+                    selectedLabels.length === 0 && "text-gray-400"
+                )}
+            >
+                <span className="flex-1 truncate">
+                    {selectedLabels.length > 0 
+                        ? selectedLabels.join(", ") 
+                        : placeholder || "선택하세요"}
+                </span>
+                <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform", open && "rotate-180")} />
+            </button>
+
+            {open && (
+                <div className={cn(
+                    "absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded-md shadow-lg py-2 max-h-[200px] overflow-y-auto"
+                )}>
+                    {options.map((opt) => {
+                        const isSelected = value.includes(opt.value);
+                        return (
+                            <label
+                                key={opt.value}
+                                className={cn(
+                                    "flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-gray-50 transition-colors",
+                                    isSelected && "bg-green-50/50 text-brand-green font-medium"
+                                )}
+                            >
+                                <div className={cn(
+                                    "w-4 h-4 rounded border flex items-center justify-center transition-colors",
+                                    isSelected ? "bg-brand-green border-brand-green" : "border-gray-300 bg-white"
+                                )}>
+                                    {isSelected && <Check className="w-3 h-3 text-white" />}
+                                </div>
+                                <input 
+                                    type="checkbox"
+                                    className="hidden"
+                                    checked={isSelected}
+                                    onChange={() => handleToggle(opt.value)}
+                                />
+                                <span className="text-sm">{opt.label}</span>
+                            </label>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}

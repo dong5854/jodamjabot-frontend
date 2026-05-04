@@ -22,6 +22,8 @@ const SUGGESTED_PROMPTS = [
     { label: "#회식 장소 추천해줘", href: "/chat?mode=option&theme=restaurant" },
     { label: "#탕비실 간식 추천해줘", href: "/chat?mode=option&theme=snack" },
     { label: "#파트원들로 사다리타기 만들어줘", href: "/chat?mode=option&theme=random" },
+    { label: "#우리 그룹으로 제비뽑기 해줘", href: "/chat?mode=option&theme=lucky_draw" },
+    { label: "#워크샵 차량배차 해줘", href: "/chat?mode=option&theme=car_dispatch" },
 ];
 
 function ChatContent() {
@@ -31,9 +33,27 @@ function ChatContent() {
     const query = searchParams.get("q");
 
     const handleChatSubmit = (text) => {
-        // 입력 키워드에 summary(또는 썸머리, 공지)가 포함되면 공지 생성 페이지로 라우팅
+        // 1. 공지/서머리 관련
         if (text.toLowerCase().includes("summary") || text.includes("썸머리") || text.includes("공지")) {
             router.push("/board/notice/generate");
+            return;
+        }
+
+        // 2. 제비뽑기 관련
+        if (text.includes("제비뽑기")) {
+            router.push("/chat?mode=option&theme=lucky_draw");
+            return;
+        }
+
+        // 3. 사다리타기 관련
+        if (text.includes("사다리타기")) {
+            router.push("/chat?mode=option&theme=random");
+            return;
+        }
+
+        // 4. 차량배차 관련
+        if (text.includes("차량배차") || text.includes("배차")) {
+            router.push("/chat?mode=option&theme=car_dispatch");
             return;
         }
 

@@ -47,8 +47,42 @@ export function UserProvider({ children }) {
     } else if (checkIsAuthenticated()) {
       // 쿠키는 있지만 스토리지가 없는 경우
       setUser({ userId: null, userRole: null });
+    async function initAuth() {
+      if (checkIsAuthenticated()) {
+        const storedUser = sessionStorage.getItem("jodami_user");
+        if (storedUser) {
+          try {
+            setUser(JSON.parse(storedUser));
+          } catch {
+            setUser({ userId: null, userRole: null });
+          }
+        } else {
+          // 쿠키는 있지만 sessionStorage가 없는 경우: /users/me 호출해 복구 시도
+          try {
+            const { apiClient } = await import("@/lib/apiClient");
+            const res = await apiClient.get("/api/v1/users/me");
+            if (res.ok) {
+              const result = await res.json();
+              const userData = {
+                userId: result.data.id,
+                username: result.data.username,
+                userRole: result.data.role,
+                userSection: result.data.group?.name
+              };
+              setUser(userData);
+              sessionStorage.setItem("jodami_user", JSON.stringify(userData));
+            } else {
+              setUser({ userId: null, userRole: null });
+            }
+          } catch (err) {
+            console.error("사용자 정보 복구 실패:", err);
+            setUser({ userId: null, userRole: null });
+          }
+        }
+      }
+      setIsLoading(false);
     }
-    setIsLoading(false);
+    initAuth();
   }, []);
 
   /**
