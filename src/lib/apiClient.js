@@ -118,8 +118,7 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
     }
   }
 
-  // 2. 요청 실행 (localStorage의 accessToken을 Authorization 헤더에 주입)
-  const requestUrl = url.startsWith("/api/v1") ? `${BACKEND_URL}${url}` : url;
+  // 2. 인증 및 헤더 준비 (localStorage의 accessToken 활용)
   const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
   
   if (!token && url.startsWith("/api/v1")) {
@@ -137,9 +136,9 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
     await new Promise(resolve => setTimeout(resolve, 300));
   }
 
-  // 2. 요청 실행 (credentials: include 로 쿠키 자동 전송)
-  // Next.js Route Handler(/api/v1/[...path])를 통하도록 원본 URL을 그대로 사용합니다.
-  const requestUrl = url;
+  // 3. 최종 URL 생성 및 요청 실행
+  // Next.js Route Handler(/api/v1/[...path]) 경유 여부에 따라 URL을 결정합니다.
+  const requestUrl = url.startsWith("/api/v1") && !url.startsWith("http") ? url : url; // 기본적으로 Route Handler 활용
 
   const response = await fetch(requestUrl, {
     ...options,
