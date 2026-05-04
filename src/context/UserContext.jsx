@@ -30,8 +30,23 @@ export function UserProvider({ children }) {
   const [user, setUser] = useState(null); // null = 미인증
   const [isLoading, setIsLoading] = useState(true); // 초기 인증 상태 확인 중
 
-  // 앱 초기화 시 쿠키 기반으로 로그인 상태 복원
+  // 앱 초기화 시 로컬 스토리지 기반으로 로그인 상태 복원
   useEffect(() => {
+    const storedUser = localStorage.getItem("user") || sessionStorage.getItem("jodami_user");
+    if (storedUser) {
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        setUser({
+          userId: parsedUser.username || parsedUser.userId,
+          userRole: parsedUser.role || parsedUser.userRole,
+          sub: parsedUser.sub,
+        });
+      } catch {
+        setUser(null);
+      }
+    } else if (checkIsAuthenticated()) {
+      // 쿠키는 있지만 스토리지가 없는 경우
+      setUser({ userId: null, userRole: null });
     async function initAuth() {
       if (checkIsAuthenticated()) {
         const storedUser = sessionStorage.getItem("jodami_user");
@@ -76,6 +91,8 @@ export function UserProvider({ children }) {
    */
   const login = useCallback((userInfo) => {
     setUser(userInfo);
+    // localStorage 저장은 이미 useAuth에서 수행하므로 여기선 상태 반영만 집중해도 되나, 
+    // 동기화를 위해 중복 방어
     sessionStorage.setItem("jodami_user", JSON.stringify(userInfo));
   }, []);
 

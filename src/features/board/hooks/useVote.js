@@ -53,7 +53,7 @@ export function useVote(initialVoteData) {
         setVoteData(response.data);
       }
     } catch (error) {
-      console.error("[useVote] refreshVoteData error:", error);
+      // ignore
     }
   }, [voteData?.id]);
 
@@ -79,7 +79,6 @@ export function useVote(initialVoteData) {
         alert(response.message || "투표 처리에 실패했습니다.");
       }
     } catch (error) {
-      console.error("[useVote] submission error:", error);
       alert(error.message || "네트워크 오류가 발생했습니다.");
     } finally {
       setIsSubmitting(false);
@@ -87,20 +86,76 @@ export function useVote(initialVoteData) {
   }, [voteData?.id, selectedOption, isSubmitting, isExpired, isAuthenticated, userId, refreshVoteData]);
 
   /**
-   * 투표 다시하기 (상태 토글)
+   * 이벤트 상태 업데이트 (관리자용)
+   */
+  const handleAdminUpdate = useCallback(async (status, data = {}) => {
+    if (!voteData?.event_id) {
+      alert("연관된 행사 정보를 찾을 수 없습니다.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await voteService.updateEventStatus(voteData.event_id, status, data);
+      console.log("Server Response:", response);
+      
+      if (response.status === "success") {
+        // 백엔드 최신 응답으로 덮어씌워 UI 리렌더링 즉시 트리거
+        if (response.data) {
+          const updatedData = { 
+            ...response.data, 
+            status: response.data.status || response.data.status_code || response.data.statusCode || status 
+          };
+          console.log("DEBUG - Server Raw Data:", response.data);
+          console.log("DEBUG - Mapped Status:", updatedData.status);
+          setVoteData(prev => ({ ...prev, ...updatedData }));
+        } else {
+          setVoteData(prev => {
+            const nextState = { ...prev, status };
+            console.log("Mapped Status (Fallback):", nextState.status);
+            return nextState;
+          });
+        }
+        alert(status === "CANCELED" ? "행사가 성공적으로 취소되었습니다." : "행사가 성공적으로 확정되었습니다.");
+      } else {
+        alert(response.message || "상태 업데이트에 실패했습니다.");
+      }
+    } catch (error) {
+      console.error("Admin Update Error:", error.response?.data || error.message);
+      
+      const serverMessage = error.response?.data?.message || error.response?.data?.detail;
+      
+      if (error.response?.status === 401 || error.message.includes("인증이 만료")) {
+        alert("관리자 권한이 만료되었습니다. 다시 로그인하거나 권한을 확인해주세요.");
+      } else if (serverMessage) {
+        alert(`상태 업데이트 실패: ${serverMessage}`);
+      } else {
+        alert(error.message || "상태 업데이트 중 예상치 못한 오류가 발생했습니다.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [voteData?.event_id]);
+
+  /**
+   * 투표 다시하기
    */
   const handleRetry = useCallback(() => {
     setIsVoted(false);
+    setSelectedOption(null);
   }, []);
 
   return {
-    voteData, // 로컬에서 관리되는 최신 데이터 반환
+    voteData,
     isVoted,
     selectedOption,
     setSelectedOption,
     isSubmitting,
     isExpired,
     handleSubmit,
-    handleRetry
+    handleRetry,
+    handleAdminUpdate,
+    refreshVoteData,
+    setVoteData
   };
 }

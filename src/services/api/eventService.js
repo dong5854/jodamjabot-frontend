@@ -14,34 +14,26 @@ export const eventService = {
    * @returns {Promise<Object>} BaseResponse 형태의 응답
    */
   async createInitialEvent({ userId, targetMonth, mealType }) {
-    try {
-      // 백엔드 구현 사양(EventInitialCreate)에 맞춰 파라미터 전달
-      const response = await apiClient.post("/api/v1/events/initial", {
-        user_id: userId,
-        target_month: targetMonth,
-        meal_type: mealType,
-      });
-      
-      if (!response.ok) {
-        const contentType = response.headers.get("content-type");
-        if (contentType && contentType.includes("application/json")) {
-          const errorData = await response.json();
-          throw new Error(errorData.detail || "행사 생성에 실패했습니다.");
-        } else {
-          const text = await response.text();
-          console.error("Non-JSON error response:", text);
-          throw new Error(`서버 오류가 발생했습니다. (Status: ${response.status})`);
-        }
+    // 백엔드 구현 사양(EventInitialCreate)에 맞춰 파라미터 전달
+    const response = await apiClient.post("/api/v1/events/initial", {
+      user_id: userId,
+      target_month: targetMonth,
+      meal_type: mealType,
+    });
+    
+    if (!response.ok) {
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "행사 생성에 실패했습니다.");
+      } else {
+        const text = await response.text();
+        console.error("Non-JSON error response:", text);
+        throw new Error(`서버 오류가 발생했습니다. (Status: ${response.status})`);
       }
-
-      return await response.json();
-    } catch (error) {
-      console.error("Failed to create initial event:", error);
-      return {
-        status: "error",
-        message: error.message || "서버 통신 중 오류가 발생했습니다.",
-      };
     }
+
+    return await response.json();
   },
 
   /**
@@ -61,6 +53,9 @@ export const eventService = {
 
       return await response.json();
     } catch (error) {
+      // AUTH_REQUIRED 에러는 그대로 던짐
+      if (error.message === 'AUTH_REQUIRED') throw error;
+      
       console.warn("Backend API /confirm might not be ready. Returning mock response. Error:", error);
       // TODO: 백엔드 API 완비 후 실제 연동으로 교체
       return {

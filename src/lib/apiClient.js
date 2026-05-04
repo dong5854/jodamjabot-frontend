@@ -65,11 +65,24 @@ async function refreshAccessToken() {
       credentials: "include",
     });
 
-    const success = res.ok;
-    refreshWaiters.forEach((resolve) => resolve(success));
+    if (res.ok) {
+      const json = await res.json();
+      if (json.data && json.data.access_token) {
+        localStorage.setItem("accessToken", json.data.access_token);
+        if (json.data.user) {
+          localStorage.setItem("user", JSON.stringify(json.data.user));
+        }
+      }
+      refreshWaiters.forEach((resolve) => resolve(true));
+      refreshWaiters = [];
+      return true;
+    }
+    
+    refreshWaiters.forEach((resolve) => resolve(false));
     refreshWaiters = [];
-    return success;
-  } catch {
+    return false;
+  } catch (error) {
+    console.error("Refresh failed:", error);
     refreshWaiters.forEach((resolve) => resolve(false));
     refreshWaiters = [];
     return false;
@@ -105,6 +118,20 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
     }
   }
 
+  // 2. 요청 실행 (localStorage의 accessToken을 Authorization 헤더에 주입)
+  const requestUrl = url.startsWith("/api/v1") ? `${BACKEND_URL}${url}` : url;
+  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+  
+  if (!token && url.startsWith("/api/v1")) {
+    console.warn("Auth required: Token missing from localStorage");
+    return Promise.reject(new Error('AUTH_REQUIRED'));
+  }
+
+  const headers = {
+    "Content-Type": "application/json",
+    ...options.headers,
+    ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+  };
   // 재시도시 브라우저가 쿠키 저장소를 업데이트할 시간을 주기 위해 지연 추가
   if (isRetry) {
     await new Promise(resolve => setTimeout(resolve, 300));
@@ -117,10 +144,7 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
   const response = await fetch(requestUrl, {
     ...options,
     credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
+    headers,
   });
 
   // 3. 401 응답 → 토큰 갱신 후 딱 한 번만 재시도
@@ -139,8 +163,22 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
       throw new Error("인증이 만료되었습니다. 로그인 페이지로 이동합니다.");
     }
 
+    // 갱신 성공 → 원래 요청 재시도
+    const newToken = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+    console.log(`Retrying request to ${requestUrl} with new token...`);
+    
+    return fetch(requestUrl, {
+      ...options,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+        ...(newToken ? { "Authorization": `Bearer ${newToken}` } : {}),
+      },
+    });
   }
 
+  // 4. 기타 에러 (500 등)는 그대로 반환하여 서비스 레이어에서 처리
   return response;
 }
 

@@ -55,6 +55,14 @@ export async function POST(request) {
     const response = NextResponse.json({
       status: "success",
       message: "토큰이 갱신되었습니다.",
+      data: {
+        access_token: access_token,
+        user: {
+          username: accessPayload.username,
+          role: accessPayload.role,
+          sub: accessPayload.sub,
+        }
+      }
     });
 
     response.cookies.set("access_token", access_token, {
