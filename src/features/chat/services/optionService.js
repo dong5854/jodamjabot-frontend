@@ -90,6 +90,39 @@ export const optionService = {
             }
         }
 
+        // 차량배차 연동 (투표 셋업)
+        if (theme === 'car_dispatch') {
+            try {
+                // 1. 현재 사용자 정보 로드 (명시적으로 로드하여 작성자 ID 획득)
+                const user = await userService.fetchUserInfo();
+                const carCount = parseInt(formData.car_count || 1, 10);
+
+                if (!formData.group_name || !(formData.participant_ids?.length > 0)) {
+                    return "대상 그룹과 참여자를 1명 이상 명확히 선택해 주세요.";
+                }
+
+                const response = await apiClient.post('/api/v1/car-dispatch/setup', {
+                    group_name: formData.group_name,
+                    creator_id: user.id,
+                    participant_ids: formData.participant_ids,
+                    car_count: carCount
+                });
+
+                if (!response.ok) {
+                    const errorJson = await response.json().catch(() => ({}));
+                    return `차량배차 투표 생성에 실패했습니다. (사유: ${errorJson.detail || errorJson.message || '입력값을 다시 확인해 주세요.'})`;
+                }
+
+                const resultBody = await response.json();
+                const setupData = resultBody.data || resultBody;
+                
+                return `🚗 **${user.group.name}** 그룹원 전용 차량배차 역할 투표가 개설되었습니다!\n${setupData.message}\n(차량배차 투표 ID: ${setupData.vote_id})\n이제 동료들이 투표 시스템에서 역할을 선택하면 배차 결과를 매칭할 수 있습니다.`;
+            } catch (error) {
+                console.error("car-dispatch setup error:", error);
+                return "네트워크 오류가 발생하여 차량배차 투표를 생성할 수 없습니다.";
+            }
+        }
+
         // 그 외의 테마는 에이전트 호출 (기존 Mock 응답 대신 에이전트 활용)
         try {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";

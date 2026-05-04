@@ -111,8 +111,8 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
   }
 
   // 2. 요청 실행 (credentials: include 로 쿠키 자동 전송)
-  // /api/v1/ 으로 시작하는 요청은 백엔드로 직접 전송
-  const requestUrl = url.startsWith("/api/v1") ? `${BACKEND_URL}${url}` : url;
+  // Next.js Route Handler(/api/v1/[...path])를 통하도록 원본 URL을 그대로 사용합니다.
+  const requestUrl = url;
 
   const response = await fetch(requestUrl, {
     ...options,

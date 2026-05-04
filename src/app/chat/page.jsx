@@ -23,6 +23,7 @@ const SUGGESTED_PROMPTS = [
     { label: "#탕비실 간식 추천해줘", href: "/chat?mode=option&theme=snack" },
     { label: "#파트원들로 사다리타기 만들어줘", href: "/chat?mode=option&theme=random" },
     { label: "#우리 그룹으로 제비뽑기 해줘", href: "/chat?mode=option&theme=lucky_draw" },
+    { label: "#워크샵 차량배차 해줘", href: "/chat?mode=option&theme=car_dispatch" },
 ];
 
 function ChatContent() {
@@ -47,6 +48,12 @@ function ChatContent() {
         // 3. 사다리타기 관련
         if (text.includes("사다리타기")) {
             router.push("/chat?mode=option&theme=random");
+            return;
+        }
+
+        // 4. 차량배차 관련
+        if (text.includes("차량배차") || text.includes("배차")) {
+            router.push("/chat?mode=option&theme=car_dispatch");
             return;
         }
 

@@ -21,9 +21,6 @@ async function proxyRequest(request, { params }) {
   const cookieHeader = request.headers.get("cookie") || "";
   const accessToken = request.cookies.get("access_token")?.value;
 
-  // 쿠키에서 access_token 추출
-  const accessToken = request.cookies.get("access_token")?.value;
-
   // 헤더 구성
   const headers = new Headers(request.headers);
   // 호스트 관련 헤더 제거 (백엔드 서버 호스트와 충돌 방지)
