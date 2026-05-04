@@ -47,6 +47,8 @@ export function UserProvider({ children }) {
     } else if (checkIsAuthenticated()) {
       // 쿠키는 있지만 스토리지가 없는 경우
       setUser({ userId: null, userRole: null });
+    }
+
     async function initAuth() {
       if (checkIsAuthenticated()) {
         const storedUser = sessionStorage.getItem("jodami_user");
