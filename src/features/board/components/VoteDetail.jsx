@@ -79,24 +79,28 @@ export default function VoteDetail({ voteData: initialVoteData }) {
     );
   }
 
-  const currentStatus = voteData.status || voteData.status_code || voteData.statusCode;
+  const currentStatus = voteData.status || voteData.status_code || voteData.statusCode || "";
+  const normalizedStatus = currentStatus.toString().toUpperCase();
+
+  // 상태 판별 로직 정규화
+  const isCanceled = normalizedStatus === "CANCELED" || normalizedStatus === "CANCEL";
+  const isConfirmed = normalizedStatus === "DATE_CONFIRMED" || normalizedStatus === "CONFIRMED";
+  const isExpiredStatus = isExpired || normalizedStatus === "EXPIRE" || normalizedStatus === "EXPIRED";
+  
+  // 관리 권한 확인
+  const canAdminister = isCultureManager && !isLoading;
 
   // 상태에 따른 배지 정보 구성
   const getStatusInfo = () => {
-    if (currentStatus === "CANCELED") return { label: "취소됨", color: "!bg-red-500", icon: XCircle };
-    if (currentStatus === "DATE_CONFIRMED") return { label: "확정됨", color: "!bg-blue-600", icon: CheckCircle2 };
-    if (isExpired || currentStatus === "Expire" || currentStatus === "EXPIRED") return { label: "투표 종료", color: "!bg-gray-500", icon: Clock };
+    if (isCanceled) return { label: "취소됨", color: "!bg-red-500", icon: XCircle };
+    if (isConfirmed) return { label: "확정됨", color: "!bg-blue-600", icon: CheckCircle2 };
+    if (isExpiredStatus) return { label: "투표 종료", color: "!bg-gray-500", icon: Clock };
     return { label: "진행 중", color: "!bg-brand-green", icon: Clock };
   };
 
   const statusInfo = getStatusInfo();
   // 투표가 종료되었거나, 이미 확정/취소된 경우 투표 입력 불가
-  // 투표가 종료되었거나, 이미 확정/취소된 경우 투표 입력 불가
-  const isLocked = isExpired || 
-                   currentStatus === "DATE_CONFIRMED" || 
-                   currentStatus === "CANCELED" || 
-                   currentStatus === "Expire" || 
-                   currentStatus === "EXPIRED";
+  const isLocked = isExpiredStatus || isConfirmed || isCanceled;
 
   // 최다 득표 항목 찾기 (확정용)
   const getWinner = () => {
@@ -156,7 +160,7 @@ export default function VoteDetail({ voteData: initialVoteData }) {
 
       <div className="!flex-1 p-8 sm:p-10 !bg-white">
         {/* DATE_CONFIRMED Banner */}
-        {currentStatus === "DATE_CONFIRMED" && (
+        {isConfirmed && (
           <div className="mb-8 p-4 bg-blue-50 border-2 border-blue-100 rounded-2xl flex items-center gap-4 animate-in fade-in slide-in-from-top-4 duration-500">
             <div className="p-2 bg-blue-600 rounded-xl shadow-lg shadow-blue-200">
               <CheckCircle2 className="w-6 h-6 text-white" />
@@ -169,7 +173,7 @@ export default function VoteDetail({ voteData: initialVoteData }) {
         )}
 
         {/* CANCELED Banner */}
-        {currentStatus === "CANCELED" && (
+        {isCanceled && (
           <div className="mb-8 p-4 bg-red-50 border-2 border-red-100 rounded-2xl flex items-center gap-4 animate-in fade-in slide-in-from-top-4 duration-500">
             <div className="p-2 bg-red-500 rounded-xl shadow-lg shadow-red-200">
               <XCircle className="w-6 h-6 text-white" />
@@ -284,7 +288,7 @@ export default function VoteDetail({ voteData: initialVoteData }) {
           <div className="mt-6 pt-6 border-t-2 border-dashed border-gray-100 text-center text-sm font-bold text-gray-400">
             권한 확인 중...
           </div>
-        ) : isCultureManager && (currentStatus === "InProgress" || currentStatus === "DATE_VOTING") && !isLocked && (
+        ) : canAdminister && (
           <div className="mt-6 pt-6 border-t-2 border-dashed border-gray-100 space-y-4">
             <div className="flex items-center gap-2 mb-2">
               <ShieldAlert className="w-4 h-4 text-brand-yellow" />
@@ -293,10 +297,10 @@ export default function VoteDetail({ voteData: initialVoteData }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Button
                 onClick={handleConfirmDate}
-                disabled={isSubmitting || currentStatus === "DATE_CONFIRMED" || currentStatus === "CANCELED"}
+                disabled={isSubmitting || isConfirmed || isCanceled}
                 className={cn(
                   "w-full !h-[46px] rounded-2xl font-black transition-all duration-200 !flex !items-center !justify-center gap-2 shadow-lg",
-                  currentStatus === "DATE_CONFIRMED" 
+                  isConfirmed 
                     ? "bg-gray-100 text-gray-400 cursor-not-allowed shadow-none" 
                     : "bg-brand-green text-white hover:bg-emerald-600 shadow-brand-green/20 shadow-xl"
                 )}
@@ -305,11 +309,11 @@ export default function VoteDetail({ voteData: initialVoteData }) {
               </Button>
               <Button
                 onClick={handleCancelEvent}
-                disabled={isSubmitting || currentStatus === "DATE_CONFIRMED" || currentStatus === "CANCELED"}
+                disabled={isSubmitting || isConfirmed || isCanceled}
                 variant="outline"
                 className={cn(
                   "w-full !h-[46px] rounded-2xl font-black transition-all duration-200 !flex !items-center !justify-center gap-2 border-2",
-                  currentStatus === "CANCELED"
+                  isCanceled
                     ? "border-gray-200 text-gray-300 cursor-not-allowed"
                     : "border-red-500 text-red-500 hover:bg-red-50"
                 )}
@@ -325,9 +329,9 @@ export default function VoteDetail({ voteData: initialVoteData }) {
       <div className="bg-gray-50/80 px-8 py-5 border-t border-gray-100 !flex !justify-between !items-center backdrop-blur-sm">
         <div className="!flex !items-center gap-2 text-[11px] font-black text-gray-400 uppercase tracking-tighter">
           <Clock className="w-4 h-4" />
-          {currentStatus === "CANCELED" || currentStatus === "DATE_CONFIRMED" 
-            ? `Status: ${currentStatus}`
-            : (isExpired ? "Voting Closed" : `Deadline: ${new Date(voteData.end_date).toLocaleDateString()}`)}
+          {isCanceled || isConfirmed 
+            ? `Status: ${normalizedStatus}`
+            : (isExpiredStatus ? "Voting Closed" : `Deadline: ${new Date(voteData.end_date).toLocaleDateString()}`)}
         </div>
         <div className="text-[11px] font-black !text-brand-green bg-white shadow-sm border !border-brand-green/10 px-3 py-1 rounded-lg">
           JODAMI AI SYSTEM
