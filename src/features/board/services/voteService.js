@@ -15,7 +15,6 @@ export const voteService = {
       if (!response.ok) throw new Error("네트워크 응답이 올바르지 않습니다.");
       return await response.json();
     } catch (error) {
-      console.error("[voteService] getVote error:", error);
       throw error;
     }
   },
@@ -28,9 +27,7 @@ export const voteService = {
    * @returns {Promise<BaseResponse<object>>}
    */
   async submitVote(voteId, optionId, userId) {
-    // 1. 요청 URL 구성 및 로깅
     const endpoint = `/api/v1/votes/${voteId}/submit`;
-    console.log(`[voteService] Attempting POST to: ${endpoint}`, { optionId, userId });
 
     try {
       const response = await apiClient.post(endpoint, {
@@ -50,9 +47,41 @@ export const voteService = {
 
       return await response.json();
     } catch (error) {
-      // Failed to fetch 등의 네트워크 에러와 HTTP 에러를 상세히 기록
-      console.error(`[voteService] submitVote critical error: ${error.message}`);
-      console.dir(error); 
+      throw error;
+    }
+  },
+
+  /**
+   * 행사 상태 업데이트 (관리자용)
+   * @param {string|number} eventId - 행사 고유 ID
+   * @param {string} status - 변경할 상태 (DATE_CONFIRMED, CANCELED 등)
+   * @param {object} [data] - 추가 데이터 (result_option_id, result_title 등)
+   * @returns {Promise<BaseResponse<object>>}
+   */
+  async updateEventStatus(eventId, status, data = {}) {
+    const endpoint = `/api/v1/events/${eventId}`;
+    const payload = {
+      status: status,
+      result_option_id: data?.result_option_id || null,
+      result_title: data?.result_title || null
+    };
+
+    // 토큰 취득 및 헤더 주입 로직 (요청 사항 반영)
+    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    const options = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+
+    try {
+      const response = await apiClient.patch(endpoint, payload, options);
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => ({}));
+        const err = new Error(errorBody.message || "상태 업데이트 실패");
+        err.response = { data: errorBody, status: response.status };
+        throw err;
+      }
+
+      return await response.json();
+    } catch (error) {
       throw error;
     }
   }

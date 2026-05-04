@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { voteService } from "@/features/board/services/voteService";
 import VoteDetail from "@/features/board/components/VoteDetail";
 
 export default function VotePage() {
   const params = useParams();
+  const router = useRouter();
   const voteId = params.id;
 
   const [voteData, setVoteData] = useState(null);
@@ -21,6 +22,10 @@ export default function VotePage() {
         }
       } catch (error) {
         console.error("Failed to load vote:", error);
+        if (error.message === 'AUTH_REQUIRED') {
+          // 인증이 필요한 경우 로그인 페이지로 이동
+          router.push(`/login?redirect=/vote/${voteId}`);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -28,7 +33,7 @@ export default function VotePage() {
     if (voteId) {
       loadVote();
     }
-  }, [voteId]);
+  }, [voteId, router]);
 
   if (isLoading) {
     return (

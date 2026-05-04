@@ -43,9 +43,13 @@ export async function POST(request) {
       status: "success",
       message: json.message,
       data: {
-        username: accessPayload.username,
-        role: accessPayload.role,
-        sub: accessPayload.sub,
+        access_token: access_token,
+        refresh_token: refresh_token,
+        user: {
+          username: accessPayload.username,
+          role: accessPayload.role,
+          sub: accessPayload.sub,
+        }
       },
     });
 

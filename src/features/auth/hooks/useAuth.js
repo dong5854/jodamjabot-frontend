@@ -44,12 +44,27 @@ export function useLogin() {
     setError(null);
 
     try {
-      const userData = await authService.login(form);
+      const data = await authService.login(form);
+      
+      // 서버 응답 구조 변경(data.user.role)에 맞춰 토큰 및 유저 정보 추출
+      const { access_token, user } = data;
+
+      // 저장 순서 준수: accessToken -> user -> 상태 업데이트
+      if (access_token) {
+        localStorage.setItem("accessToken", access_token);
+        console.log("DEBUG: accessToken stored in localStorage:", access_token.substring(0, 10) + "...");
+      }
+      
+      if (user) {
+        localStorage.setItem("user", JSON.stringify(user));
+        console.log("DEBUG: user object stored in localStorage:", user);
+      }
+
       // UserContext에 사용자 정보 저장
       login({
-        userId: userData.username,
-        userRole: userData.role,
-        sub: userData.sub,
+        userId: user?.username || user?.userId,
+        userRole: user?.role || user?.userRole,
+        sub: user?.sub,
       });
 
       // redirect 파라미터가 있으면 해당 경로로, 없으면 /chat으로

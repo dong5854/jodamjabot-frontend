@@ -30,26 +30,23 @@ export function UserProvider({ children }) {
   const [user, setUser] = useState(null); // null = 미인증
   const [isLoading, setIsLoading] = useState(true); // 초기 인증 상태 확인 중
 
-  // 앱 초기화 시 쿠키 기반으로 로그인 상태 복원
+  // 앱 초기화 시 로컬 스토리지 기반으로 로그인 상태 복원
   useEffect(() => {
-    if (checkIsAuthenticated()) {
-      // access_token_exp가 유효하면 로그인 상태로 간주.
-      // 실제 사용자 정보는 쿠키의 JWT payload에서 복원하거나
-      // /api/v1/users/me 등을 호출해 가져올 수 있습니다.
-      // 여기서는 쿠키 존재 여부만으로 '로그인됨' 처리하고,
-      // 사용자 정보는 로그인 시 Context에 저장된 값을 유지합니다.
-      // (새로고침 시 사용자 정보가 날아가는 이슈는 추후 /users/me 연동으로 해결)
-      const storedUser = sessionStorage.getItem("jodami_user");
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-        } catch {
-          setUser({ userId: null, userRole: null });
-        }
-      } else {
-        // 쿠키는 있지만 sessionStorage가 없는 경우: 최소 인증 상태로 설정
-        setUser({ userId: null, userRole: null });
+    const storedUser = localStorage.getItem("user") || sessionStorage.getItem("jodami_user");
+    if (storedUser) {
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        setUser({
+          userId: parsedUser.username || parsedUser.userId,
+          userRole: parsedUser.role || parsedUser.userRole,
+          sub: parsedUser.sub,
+        });
+      } catch {
+        setUser(null);
       }
+    } else if (checkIsAuthenticated()) {
+      // 쿠키는 있지만 스토리지가 없는 경우
+      setUser({ userId: null, userRole: null });
     }
     setIsLoading(false);
   }, []);
@@ -60,6 +57,8 @@ export function UserProvider({ children }) {
    */
   const login = useCallback((userInfo) => {
     setUser(userInfo);
+    // localStorage 저장은 이미 useAuth에서 수행하므로 여기선 상태 반영만 집중해도 되나, 
+    // 동기화를 위해 중복 방어
     sessionStorage.setItem("jodami_user", JSON.stringify(userInfo));
   }, []);
 
