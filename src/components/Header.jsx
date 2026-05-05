@@ -8,7 +8,7 @@ import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 
 export function Header() {
-    const { isAuthenticated, logout } = useUser();
+    const { isAuthenticated, userRole, isAdminMode, toggleAdminMode, logout } = useUser();
     // 서버/클라 첫 렌더는 아무것도 그리지 않는다.
     // - 브라우저 확장(비밀번호 매니저, 번역기 등)이 hydration 전에 <header> 내부에
     //   <div> 를 주입해 "Did not expect server HTML to contain a <div> in <div>" 경고를
@@ -34,6 +34,8 @@ export function Header() {
                     JODAMI
                 </Link>
             </div>
+
+
 
             {/* 우측 네비게이션 및 액션 */}
             <div className="flex items-center gap-2">

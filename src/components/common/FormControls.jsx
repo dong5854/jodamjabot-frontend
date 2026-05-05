@@ -18,10 +18,10 @@ const DESIGN_TOKENS = {
 };
 
 export const COMMON_CLASSES = {
-    input: cn("w-full px-4 !h-[46px]", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
-    textarea: cn("w-full px-4 py-3 !h-[46px] !min-h-[46px] resize-none", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
-    selectTrigger: cn("w-full !h-[46px] px-4 flex items-center ring-offset-0 data-[state=open]:bg-white cursor-pointer", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
-    stepperContainer: cn("flex items-center justify-between w-full px-2 !h-[46px]", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusWithinState),
+    input: cn("w-full px-4 py-3 h-auto", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
+    textarea: cn("w-full px-4 py-3 h-auto resize-none", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
+    selectTrigger: cn("w-full px-4 py-3 h-auto flex items-center ring-offset-0 data-[state=open]:bg-white cursor-pointer", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusState, DESIGN_TOKENS.textStyle, DESIGN_TOKENS.disabledState),
+    stepperContainer: cn("flex items-center justify-between w-full px-2 py-2 h-auto min-h-[46px]", DESIGN_TOKENS.baseBorder, DESIGN_TOKENS.baseBg, DESIGN_TOKENS.focusWithinState),
     stepperButton: cn("w-8 h-8 flex flex-shrink-0 items-center justify-center rounded-md bg-white shadow-sm border border-gray-100 hover:bg-gray-50", DESIGN_TOKENS.disabledState)
 };
 
@@ -359,7 +359,7 @@ export function FormRadioGroup({ label, name, value, onChange, disabled, options
                     <label 
                         key={opt.value} 
                         className={cn(
-                            "flex items-center gap-3 w-full px-4 !h-[46px] cursor-pointer",
+                            "flex items-center gap-3 w-full px-4 py-3 h-auto cursor-pointer",
                             DESIGN_TOKENS.baseBorder, 
                             DESIGN_TOKENS.baseBg,
                             DESIGN_TOKENS.textStyle,

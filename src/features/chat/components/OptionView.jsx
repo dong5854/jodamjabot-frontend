@@ -40,11 +40,11 @@ export function OptionView({ theme }) {
                         <button
                             onClick={handleSubmit}
                             disabled={isLoading}
-                            className={`pointer-events-auto absolute right-4 sm:right-6 -translate-y-1/2 w-14 h-14 rounded-full bg-gradient-to-r from-brand-green to-brand-yellow flex items-center justify-center transition-transform shadow-[0_4px_15px_rgba(0,0,0,0.15)] ${isLoading ? "opacity-50 cursor-not-allowed" : "hover:scale-105 cursor-pointer"}`}
+                            className={`pointer-events-auto absolute right-4 sm:right-6 -translate-y-1/2 w-14 h-14 rounded-full bg-brand-green flex items-center justify-center transition-transform shadow-[0_4px_15px_rgba(0,0,0,0.15)] ${isLoading ? "opacity-50 cursor-not-allowed" : "hover:scale-105 cursor-pointer"}`}
                         >
                             {/* 천천히, 작게 퍼져나가는 파동 애니메이션 */}
                             {!isLoading && (
-                                <div className="absolute inset-0 rounded-full bg-brand-yellow animate-gentle-ping"></div>
+                                <div className="absolute inset-0 rounded-full bg-brand-green animate-gentle-ping"></div>
                             )}
                             <Send className="w-5 h-5 text-white ml-0.5 relative z-10" />
                         </button>
