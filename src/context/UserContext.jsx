@@ -21,17 +21,22 @@ function checkIsAuthenticated() {
   return exp > Math.floor(Date.now() / 1000);
 }
 
+
 /**
  * 전역 사용자 상태 제공자 (Provider)
  * app/layout.js 최상단에 감싸서 사용합니다.
  * @param {{ children: React.ReactNode }} props
  */
 export function UserProvider({ children }) {
-  const [user, setUser] = useState(null); // null = 미인증
-  const [isLoading, setIsLoading] = useState(true); // 초기 인증 상태 확인 중
+
+  const [user, setUser] = useState(null); 
+  const [isLoading, setIsLoading] = useState(true); 
+
+  const [isAdminMode, setIsAdminMode] = useState(false);
 
   // 앱 초기화 시 로컬 스토리지 기반으로 로그인 상태 복원
   useEffect(() => {
+
     const storedUser = localStorage.getItem("user") || sessionStorage.getItem("jodami_user");
     if (storedUser) {
       try {
@@ -120,9 +125,14 @@ export function UserProvider({ children }) {
       console.error("로그아웃 오류:", err);
     } finally {
       setUser(null);
+      setIsAdminMode(false);
       sessionStorage.removeItem("jodami_user");
       window.location.href = "/login";
     }
+  }, []);
+
+  const toggleAdminMode = useCallback(() => {
+    setIsAdminMode((prev) => !prev);
   }, []);
 
   const value = {
@@ -135,10 +145,12 @@ export function UserProvider({ children }) {
     // 로그인 상태로 올바르게 인식되도록 명시적 플래그로 노출.
     isAuthenticated: user !== null,
     isLoading,
+    isAdminMode: user?.userRole === 'admin' ? isAdminMode : false,
     setUser,
     login,
     updateUserInfo,
     logout,
+    toggleAdminMode,
   };
 
   return (
@@ -154,10 +166,12 @@ export function UserProvider({ children }) {
  *   userRole: string | null,
  *   userSection: string | null,
  *   isAuthenticated: boolean,
+ *   isAdminMode: boolean,
  *   isLoading: boolean,
  *   login: Function,
  *   updateUserInfo: Function,
  *   logout: Function,
+ *   toggleAdminMode: Function,
  * }}
  */
 export function useUser() {
