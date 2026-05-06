@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, RotateCcw, Clock, Info, ShieldAlert, XCircle } from "lucide-react";
+import { CheckCircle2, RotateCcw, Clock, Info, Plus, ShieldAlert, XCircle } from "lucide-react";
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
 
 /**
  * @typedef {object} VoteOption
@@ -43,7 +45,8 @@ export default function VoteDetail({ voteData: initialVoteData }) {
     isExpired,
     handleSubmit,
     handleRetry,
-    handleAdminUpdate
+    handleAdminUpdate,
+    handleAddOption,
   } = useVote(initialVoteData);
 
   // 유저 객체의 깊은 계층에서 CULTURE_MANAGER 여부를 확인하는 방어적 로직
@@ -243,6 +246,11 @@ export default function VoteDetail({ voteData: initialVoteData }) {
           ))}
         </RadioGroup>
 
+        {/* 참여자 항목 추가 (allow_add_option=true 일 때만) */}
+        {voteData.allow_add_option && !isLocked && (
+          <AddOptionForm onAdd={handleAddOption} />
+        )}
+
         {/* Action Button Section */}
         <div className="mt-10">
           {isVoted ? (
@@ -341,8 +349,85 @@ export default function VoteDetail({ voteData: initialVoteData }) {
   );
 }
 
-/* 
-Self-audit 
+/**
+ * 참여자가 직접 항목을 추가할 수 있는 인라인 폼.
+ * `allow_add_option=true` 이고 투표가 잠기지 않은 상태일 때만 노출됩니다.
+ * @param {{ onAdd: (title: string) => Promise<{ ok: boolean, message?: string }> }} props
+ */
+function AddOptionForm({ onAdd }) {
+  const [title, setTitle] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!title.trim() || isSubmitting) return;
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const result = await onAdd(title);
+      if (result.ok) {
+        setTitle("");
+      } else {
+        setError(result.message || "항목을 추가하지 못했습니다.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="mt-6 p-4 rounded-2xl border-2 border-dashed border-brand-green/40 bg-brand-green/5"
+    >
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-black text-brand-green flex items-center gap-1.5">
+          <Plus className="w-3.5 h-3.5" />
+          참여자 항목 추가 가능
+        </span>
+        <span className="text-[10px] font-bold text-gray-400">ALLOW ADD OPTION</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <Input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          disabled={isSubmitting}
+          placeholder="새 항목 이름을 입력하세요"
+          className={cn(
+            "flex-1 !h-11 px-4 border border-gray-200 rounded-xl bg-white text-sm",
+            "focus-visible:ring-0 focus-visible:outline-none focus:border-brand-green"
+          )}
+        />
+        <Button
+          type="submit"
+          disabled={!title.trim() || isSubmitting}
+          className={cn(
+            "!h-11 px-4 rounded-xl font-black text-white !flex !items-center !gap-1.5",
+            "!bg-brand-green hover:bg-emerald-600",
+            "disabled:bg-gray-300 disabled:text-gray-500"
+          )}
+        >
+          {isSubmitting ? (
+            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <Plus className="w-4 h-4" />
+          )}
+          추가
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs font-bold text-red-500">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/*
+Self-audit
 [x] 프론트엔드에서 필요한 UI와 통신 규격이 완비되었는가?
 [x] 백엔드에서 처리해야 할 파라미터와 엔드포인트 가이드가 명확한가?
 [x] 관리자 권한 확인 후 버튼이 노출되는가?

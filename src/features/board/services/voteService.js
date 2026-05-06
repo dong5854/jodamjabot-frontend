@@ -1,4 +1,26 @@
 import { apiClient } from "@/lib/apiClient";
+import { MOCK_MODE } from "@/config/mockConfig";
+
+const MOCK_VOTE_KEY = (voteId) => `mockVote:${voteId}`;
+
+const readMockVote = (voteId) => {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(MOCK_VOTE_KEY(voteId));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeMockVote = (voteId, vote) => {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(MOCK_VOTE_KEY(voteId), JSON.stringify(vote));
+  } catch {
+    // sessionStorage 사용 불가시 무시
+  }
+};
 
 /**
  * 투표 관련 API 통신을 담당하는 서비스
@@ -10,6 +32,13 @@ export const voteService = {
    * @returns {Promise<BaseResponse<VoteResponse>>}
    */
   async getVote(voteId) {
+    if (MOCK_MODE) {
+      const cached = readMockVote(voteId);
+      if (cached) {
+        return { status: "success", message: "투표 조회 성공", data: cached };
+      }
+    }
+
     try {
       const response = await apiClient.get(`/api/v1/votes/${voteId}`);
       if (!response.ok) throw new Error("네트워크 응답이 올바르지 않습니다.");
@@ -17,6 +46,41 @@ export const voteService = {
     } catch (error) {
       throw error;
     }
+  },
+
+  /**
+   * 투표에 새 항목 추가 (참여자 항목 추가가 허용된 경우)
+   * @param {string|number} voteId
+   * @param {{ adder_id: number, title: string }} payload
+   * @returns {Promise<BaseResponse<VoteResponse>>}
+   */
+  async addOption(voteId, payload) {
+    if (MOCK_MODE) {
+      const vote = readMockVote(voteId);
+      if (vote) {
+        const lastId = vote.options.at(-1)?.id ?? Number(voteId) * 100;
+        const nextOption = {
+          id: lastId + 1,
+          title: payload.title,
+          text: payload.title,
+          vote_count: 0,
+          voter_ids: [],
+        };
+        const updated = { ...vote, options: [...vote.options, nextOption] };
+        writeMockVote(voteId, updated);
+        return { status: "success", message: "항목이 추가되었습니다.", data: updated };
+      }
+    }
+
+    const response = await apiClient.post(`/api/v1/votes/${voteId}/options`, payload);
+    if (!response.ok) {
+      const errorBody = await response.json().catch(() => ({}));
+      const error = new Error(errorBody.message || "항목 추가에 실패했습니다.");
+      error.status = response.status;
+      error.details = errorBody;
+      throw error;
+    }
+    return await response.json();
   },
 
   /**
