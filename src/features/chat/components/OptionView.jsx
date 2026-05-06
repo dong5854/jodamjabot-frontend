@@ -5,13 +5,17 @@ import { Send } from "lucide-react";
 import { RestaurantForm, restaurantConfig } from "./forms/RestaurantForm";
 import { SnackForm, snackConfig } from "./forms/SnackForm";
 import { RandomForm, randomConfig } from "./forms/RandomForm";
+import { LuckyDrawForm, luckyDrawConfig } from "./forms/LuckyDrawForm";
+import { CarDispatchForm, carDispatchConfig } from "./forms/CarDispatchForm";
 import { useOptionForm } from "../hooks/useOptionForm";
 
 // 테마별 폼과 메타데이터(안내문구, 요약로직)를 매핑하는 레지스트리
 const THEME_REGISTRY = {
     restaurant: { Component: RestaurantForm, ...restaurantConfig },
     snack: { Component: SnackForm, ...snackConfig },
-    random: { Component: RandomForm, ...randomConfig }
+    random: { Component: RandomForm, ...randomConfig },
+    lucky_draw: { Component: LuckyDrawForm, ...luckyDrawConfig },
+    car_dispatch: { Component: CarDispatchForm, ...carDispatchConfig }
 };
 
 export function OptionView({ theme }) {
@@ -36,11 +40,11 @@ export function OptionView({ theme }) {
                         <button
                             onClick={handleSubmit}
                             disabled={isLoading}
-                            className={`pointer-events-auto absolute right-4 sm:right-6 -translate-y-1/2 w-14 h-14 rounded-full bg-gradient-to-r from-brand-green to-brand-yellow flex items-center justify-center transition-transform shadow-[0_4px_15px_rgba(0,0,0,0.15)] ${isLoading ? "opacity-50 cursor-not-allowed" : "hover:scale-105 cursor-pointer"}`}
+                            className={`pointer-events-auto absolute right-4 sm:right-6 -translate-y-1/2 w-14 h-14 rounded-full bg-brand-green flex items-center justify-center transition-transform shadow-[0_4px_15px_rgba(0,0,0,0.15)] ${isLoading ? "opacity-50 cursor-not-allowed" : "hover:scale-105 cursor-pointer"}`}
                         >
                             {/* 천천히, 작게 퍼져나가는 파동 애니메이션 */}
                             {!isLoading && (
-                                <div className="absolute inset-0 rounded-full bg-brand-yellow animate-gentle-ping"></div>
+                                <div className="absolute inset-0 rounded-full bg-brand-green animate-gentle-ping"></div>
                             )}
                             <Send className="w-5 h-5 text-white ml-0.5 relative z-10" />
                         </button>

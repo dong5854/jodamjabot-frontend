@@ -14,6 +14,7 @@
  *   const data = await apiClient.get("/api/v1/some-endpoint");
  */
 
+const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const REFRESH_ENDPOINT = "/api/auth/refresh";
 const LOGIN_PATH = "/login";
 /** 만료까지 남은 시간이 이 값(초) 이하면 사전 갱신 */
@@ -64,11 +65,24 @@ async function refreshAccessToken() {
       credentials: "include",
     });
 
-    const success = res.ok;
-    refreshWaiters.forEach((resolve) => resolve(success));
+    if (res.ok) {
+      const json = await res.json();
+      if (json.data && json.data.access_token) {
+        localStorage.setItem("accessToken", json.data.access_token);
+        if (json.data.user) {
+          localStorage.setItem("user", JSON.stringify(json.data.user));
+        }
+      }
+      refreshWaiters.forEach((resolve) => resolve(true));
+      refreshWaiters = [];
+      return true;
+    }
+    
+    refreshWaiters.forEach((resolve) => resolve(false));
     refreshWaiters = [];
-    return success;
-  } catch {
+    return false;
+  } catch (error) {
+    console.error("Refresh failed:", error);
     refreshWaiters.forEach((resolve) => resolve(false));
     refreshWaiters = [];
     return false;
@@ -91,11 +105,12 @@ function redirectToLogin(redirectTo) {
  * 인터셉터가 내장된 fetch 래퍼.
  * @param {string} url - 요청 URL (Next.js Route Handler 또는 FastAPI 직접 경로)
  * @param {RequestInit} [options]
+ * @param {boolean} [isRetry] - 재시도 여부 (무한 루프 방지)
  * @returns {Promise<Response>}
  */
-async function fetchWithAuth(url, options = {}) {
-  // 1. 만료 사전 확인 → 갱신 시도
-  if (isAccessTokenExpired()) {
+async function fetchWithAuth(url, options = {}, isRetry = false) {
+  // 1. 만료 사전 확인 → 갱신 시도 (최초 요청 시에만 수행)
+  if (!isRetry && isAccessTokenExpired()) {
     const refreshed = await refreshAccessToken();
     if (!refreshed) {
       redirectToLogin(typeof window !== "undefined" ? window.location.pathname : undefined);
@@ -103,35 +118,66 @@ async function fetchWithAuth(url, options = {}) {
     }
   }
 
-  // 2. 요청 실행 (credentials: include 로 쿠키 자동 전송)
-  const response = await fetch(url, {
+  // 2. 인증 및 헤더 준비 (localStorage의 accessToken 활용)
+  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+  
+  if (!token && url.startsWith("/api/v1")) {
+    console.warn("Auth required: Token missing from localStorage");
+    return Promise.reject(new Error('AUTH_REQUIRED'));
+  }
+
+  const headers = {
+    "Content-Type": "application/json",
+    ...options.headers,
+    ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+  };
+  // 재시도시 브라우저가 쿠키 저장소를 업데이트할 시간을 주기 위해 지연 추가
+  if (isRetry) {
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
+
+  // 3. 최종 URL 생성 및 요청 실행
+  // Next.js Route Handler(/api/v1/[...path]) 경유 여부에 따라 URL을 결정합니다.
+  const requestUrl = url.startsWith("/api/v1") && !url.startsWith("http") ? url : url; // 기본적으로 Route Handler 활용
+
+  const response = await fetch(requestUrl, {
     ...options,
     credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
+    headers,
   });
 
-  // 3. 401 응답 → 토큰 갱신 재시도
-  if (response.status === 401) {
+  // 3. 401 응답 → 토큰 갱신 후 딱 한 번만 재시도
+  if (response.status === 401 && !isRetry) {
+    const oldExp = document.cookie.match(/access_token_exp=([^;]+)/)?.[1];
+    console.warn(`[apiClient] 401 Unauthorized for ${url}. Attempting token refresh... (Old Exp: ${oldExp})`);
+    
     const refreshed = await refreshAccessToken();
-    if (!refreshed) {
+    
+    if (refreshed) {
+      // 갱신 성공 → 원래 요청 재시도
+      return fetchWithAuth(url, options, true);
+    } else {
+      console.error(`[apiClient] Refresh failed for ${url}. Redirecting to login.`);
       redirectToLogin(typeof window !== "undefined" ? window.location.pathname : undefined);
       throw new Error("인증이 만료되었습니다. 로그인 페이지로 이동합니다.");
     }
 
     // 갱신 성공 → 원래 요청 재시도
-    return fetch(url, {
+    const newToken = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+    console.log(`Retrying request to ${requestUrl} with new token...`);
+    
+    return fetch(requestUrl, {
       ...options,
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
         ...options.headers,
+        ...(newToken ? { "Authorization": `Bearer ${newToken}` } : {}),
       },
     });
   }
 
+  // 4. 기타 에러 (500 등)는 그대로 반환하여 서비스 레이어에서 처리
   return response;
 }
 

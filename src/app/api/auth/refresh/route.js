@@ -46,6 +46,7 @@ export async function POST(request) {
     }
 
     const { access_token, refresh_token } = json.data;
+
     const accessPayload = JSON.parse(
       Buffer.from(access_token.split(".")[1], "base64url").toString("utf-8")
     );
@@ -54,6 +55,14 @@ export async function POST(request) {
     const response = NextResponse.json({
       status: "success",
       message: "토큰이 갱신되었습니다.",
+      data: {
+        access_token: access_token,
+        user: {
+          username: accessPayload.username,
+          role: accessPayload.role,
+          sub: accessPayload.sub,
+        }
+      }
     });
 
     response.cookies.set("access_token", access_token, {

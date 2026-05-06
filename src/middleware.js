@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
  */
 
 /** 인증 없이 접근 가능한 공개 경로 (prefix 매칭) */
-const PUBLIC_PATHS = ["/login", "/signup", "/api/auth", "/_next", "/favicon.ico"];
+const PUBLIC_PATHS = ["/login", "/signup", "/api/auth", "/api/v1", "/_next", "/favicon.ico"];
 
 /** 로그인 후 기본 이동 경로 */
 const DEFAULT_AFTER_LOGIN = "/chat";

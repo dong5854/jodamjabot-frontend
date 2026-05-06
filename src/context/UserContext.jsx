@@ -1,7 +1,6 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import { authService } from "@/features/auth/services/authService";
 
 // Context 생성
@@ -22,35 +21,75 @@ function checkIsAuthenticated() {
   return exp > Math.floor(Date.now() / 1000);
 }
 
+
 /**
  * 전역 사용자 상태 제공자 (Provider)
  * app/layout.js 최상단에 감싸서 사용합니다.
  * @param {{ children: React.ReactNode }} props
  */
 export function UserProvider({ children }) {
-  const [user, setUser] = useState(null); // null = 미인증
-  const [isLoading, setIsLoading] = useState(true); // 초기 인증 상태 확인 중
-  const router = useRouter();
 
-  // 앱 초기화 시 쿠키 기반으로 로그인 상태 복원
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const [isAdminMode, setIsAdminMode] = useState(false);
+
+  // 앱 초기화 시 로컬 스토리지 기반으로 로그인 상태 복원
   useEffect(() => {
-    if (checkIsAuthenticated()) {
-      const storedUser = sessionStorage.getItem("jodami_user");
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-        } catch {
-          setUser({ userId: null, userRole: null });
-        }
-      } else {
-        setUser({ userId: null, userRole: null });
+
+    const storedUser = localStorage.getItem("user") || sessionStorage.getItem("jodami_user");
+    if (storedUser) {
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        setUser({
+          userId: parsedUser.username || parsedUser.userId,
+          userRole: parsedUser.role || parsedUser.userRole,
+          sub: parsedUser.sub,
+        });
+      } catch {
+        setUser(null);
       }
-    } else {
-      // 쿠키가 없으면 상태 및 세션스토리리지 모두 초기화
-      setUser(null);
-      sessionStorage.removeItem("jodami_user");
+    } else if (checkIsAuthenticated()) {
+      // 쿠키는 있지만 스토리지가 없는 경우
+      setUser({ userId: null, userRole: null });
     }
-    setIsLoading(false);
+
+    async function initAuth() {
+      if (checkIsAuthenticated()) {
+        const storedUser = sessionStorage.getItem("jodami_user");
+        if (storedUser) {
+          try {
+            setUser(JSON.parse(storedUser));
+          } catch {
+            setUser({ userId: null, userRole: null });
+          }
+        } else {
+          // 쿠키는 있지만 sessionStorage가 없는 경우: /users/me 호출해 복구 시도
+          try {
+            const { apiClient } = await import("@/lib/apiClient");
+            const res = await apiClient.get("/api/v1/users/me");
+            if (res.ok) {
+              const result = await res.json();
+              const userData = {
+                userId: result.data.id,
+                username: result.data.username,
+                userRole: result.data.role,
+                userSection: result.data.group?.name
+              };
+              setUser(userData);
+              sessionStorage.setItem("jodami_user", JSON.stringify(userData));
+            } else {
+              setUser({ userId: null, userRole: null });
+            }
+          } catch (err) {
+            console.error("사용자 정보 복구 실패:", err);
+            setUser({ userId: null, userRole: null });
+          }
+        }
+      }
+      setIsLoading(false);
+    }
+    initAuth();
   }, []);
 
   /**
@@ -59,6 +98,8 @@ export function UserProvider({ children }) {
    */
   const login = useCallback((userInfo) => {
     setUser(userInfo);
+    // localStorage 저장은 이미 useAuth에서 수행하므로 여기선 상태 반영만 집중해도 되나, 
+    // 동기화를 위해 중복 방어
     sessionStorage.setItem("jodami_user", JSON.stringify(userInfo));
   }, []);
 
@@ -84,10 +125,15 @@ export function UserProvider({ children }) {
       console.error("로그아웃 오류:", err);
     } finally {
       setUser(null);
-      sessionStorage.clear(); // 모든 세션 데이터 삭제
-      router.push("/login");
+      setIsAdminMode(false);
+      sessionStorage.removeItem("jodami_user");
+      window.location.href = "/login";
     }
-  }, [router]);
+  }, []);
+
+  const toggleAdminMode = useCallback(() => {
+    setIsAdminMode((prev) => !prev);
+  }, []);
 
   const value = {
     user,
@@ -99,10 +145,12 @@ export function UserProvider({ children }) {
     // 로그인 상태로 올바르게 인식되도록 명시적 플래그로 노출.
     isAuthenticated: user !== null,
     isLoading,
+    isAdminMode: user?.userRole === 'admin' ? isAdminMode : false,
     setUser,
     login,
     updateUserInfo,
     logout,
+    toggleAdminMode,
   };
 
   return (
@@ -118,10 +166,12 @@ export function UserProvider({ children }) {
  *   userRole: string | null,
  *   userSection: string | null,
  *   isAuthenticated: boolean,
+ *   isAdminMode: boolean,
  *   isLoading: boolean,
  *   login: Function,
  *   updateUserInfo: Function,
  *   logout: Function,
+ *   toggleAdminMode: Function,
  * }}
  */
 export function useUser() {
