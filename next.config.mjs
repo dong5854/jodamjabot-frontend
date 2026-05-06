@@ -10,7 +10,6 @@ const nextConfig = {
    * - 이 헤더로 dev 에서는 항상 신선한 chunk 를 받도록 강제한다.
    * - production 에서는 no-op (조건부로 빈 배열 반환).
    */
-  // rewrites를 제거하여 Route Handler가 요청을 처리하도록 함
 
   async headers() {
     if (process.env.NODE_ENV !== "development") return [];
