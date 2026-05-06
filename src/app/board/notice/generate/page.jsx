@@ -12,7 +12,7 @@ export default function GenerateNoticePage() {
   useEffect(() => {
     // 로딩이 끝난 후 권한 검사
     if (!isLoading) {
-      if (userRole?.toLowerCase() !== "culture_manager") {
+      if (userRole !== "CULTURE_MANAGER") {
         alert("조직문화 담당자만 접근할 수 있습니다.");
         router.replace("/chat");
       }
@@ -20,7 +20,7 @@ export default function GenerateNoticePage() {
   }, [userRole, isLoading, router]);
 
   // 로딩 중이거나 권한이 없으면 빈 화면 (혹은 로딩 UI) 노출
-  if (isLoading || userRole?.toLowerCase() !== "culture_manager") {
+  if (isLoading || userRole !== "CULTURE_MANAGER") {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50">
         <div className="text-gray-500 animate-pulse">권한을 확인하는 중입니다...</div>

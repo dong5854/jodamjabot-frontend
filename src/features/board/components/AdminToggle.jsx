@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export function AdminToggle() {
     const { userRole, isAdminMode, toggleAdminMode } = useUser();
 
-    if (userRole !== 'admin') return null;
+    if (userRole !== 'ADMIN') return null;
 
     return (
         <div className="flex items-center gap-2">

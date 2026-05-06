@@ -145,7 +145,7 @@ export function UserProvider({ children }) {
     // 로그인 상태로 올바르게 인식되도록 명시적 플래그로 노출.
     isAuthenticated: user !== null,
     isLoading,
-    isAdminMode: user?.userRole === 'admin' ? isAdminMode : false,
+    isAdminMode: user?.userRole === 'ADMIN' ? isAdminMode : false,
     setUser,
     login,
     updateUserInfo,
