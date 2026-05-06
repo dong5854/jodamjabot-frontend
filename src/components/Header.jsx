@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { LayoutGrid, LogIn, LogOut } from "lucide-react";
+import { LayoutGrid, LogIn, LogOut, Shield } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +50,19 @@ export function Header() {
                     <LayoutGrid className="w-4 h-4 mr-1.5" />
                     <span className="hidden sm:inline">Board</span>
                 </Link>
+
+                {isAuthenticated && userRole === "ADMIN" && (
+                    <Link
+                        href="/admin"
+                        className={cn(
+                            buttonVariants({ variant: "ghost", size: "sm" }),
+                            "text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-xl"
+                        )}
+                    >
+                        <Shield className="w-4 h-4 mr-1.5" />
+                        <span className="hidden sm:inline">Admin</span>
+                    </Link>
+                )}
 
                 <div className="w-[1px] h-4 bg-gray-200 mx-1" />
 

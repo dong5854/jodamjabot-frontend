@@ -12,28 +12,22 @@ export async function POST() {
     message: "로그아웃 되었습니다.",
   });
 
-  response.cookies.set("access_token", "", {
+  const cookieOptions = {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     maxAge: 0,
+    expires: new Date(0),
     path: "/",
-  });
+  };
 
-  response.cookies.set("refresh_token", "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 0,
-    path: "/",
-  });
-
+  response.cookies.set("access_token", "", cookieOptions);
+  response.cookies.set("refresh_token", "", cookieOptions);
+  
+  // access_token_exp는 클라이언트에서도 읽어야 하므로 httpOnly: false
   response.cookies.set("access_token_exp", "", {
+    ...cookieOptions,
     httpOnly: false,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 0,
-    path: "/",
   });
 
   return response;
