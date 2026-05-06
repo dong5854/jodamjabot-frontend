@@ -1,0 +1,52 @@
+# CafeVoteGenerator Design & Architecture
+
+## 역할 (Role)
+조직문화 담당자(또는 관리자)가 매장 이름만 입력하면 LLM이 메뉴를 자동 생성하고, 그 메뉴를 그대로 투표 옵션으로 사용하는 카페 메뉴 투표를 1분 안에 만들어 낼 수 있도록 돕는 통합 위젯입니다.
+
+## 사용 백엔드 API
+- `POST /api/v1/cafes/auto-generate` — 매장 이름 입력 → LLM 기반 메뉴 자동 생성된 카페 등록.
+- `POST /api/v1/cafes/{cafe_id}/menus` — 미리보기 단계에서 신규 메뉴 항목 추가.
+- `DELETE /api/v1/cafes/{cafe_id}/menus/{menu_id}` — 미리보기 단계에서 자동 생성된(또는 추가된) 메뉴 항목 삭제.
+- `POST /api/v1/cafes/{cafe_id}/vote` — 등록된 카페의 메뉴를 옵션으로 사용해 투표 생성.
+
+## UI 단계 (3-Step Wizard)
+1. **input**: 매장 이름 입력 카드만 노출.
+2. **preview**: 생성된 카페 메뉴(좌측, 2열 그리드) + 투표 설정 폼(우측). 카테고리 필터로 옵션 구성을 즉시 미리볼 수 있고, 각 메뉴 카드의 우상단 휴지통 아이콘으로 즉시 삭제, 그리드 하단의 "메뉴 추가" 점선 버튼으로 새 메뉴를 인라인 폼에서 추가할 수 있음.
+3. **done**: 성공 카드 + 투표 상세(`/vote/{id}`)로 이동하는 CTA. "새로 만들기"로 1단계 복귀.
+
+상단 `Hero`는 단계와 무관하게 제목과 안내 문구를 보여주며, 데스크톱에서는 우측 끝에 단계 표시(Stepper)를 노출합니다.
+
+## 디자인 원칙 적용
+- **공용 컴포넌트 우선**: 모든 입력은 `src/components/common/FormControls.jsx`의 `FormInput`/`FormSelect`/`FormRadioGroup` 사용. 종료일시만 datetime-local input이 필요하여 동일한 디자인 토큰(`COMMON_CLASSES.input` 스타일)을 인라인으로 맞춤.
+- **고정 높이 지양**: 모든 폼 요소와 메뉴 카드는 `h-auto` + 패딩 기반(`py-3`).
+- **브랜드 컬러 일관성**: 액션 버튼/포커스 보더/카테고리 배지에 `bg-brand-green` 계열, Hero 아이콘 박스는 `bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow`.
+- **반응형**: 메뉴 그리드는 `grid-cols-1 sm:grid-cols-2`. 미리보기/설정 컬럼은 `lg` 미만에서 1열로 적층, `lg` 이상에서 3:2 비율로 분할.
+- **상태 처리**: 로딩(스켈레톤 4개 카드 + 버튼 스피너), 빈 화면(EmptyMenu), 에러(상단 alert role 박스) 모두 명시적으로 분리.
+
+## 데이터 플로우
+- **UI** (`CafeVoteGenerator.jsx`)
+  - 페이지 로컬 상태는 폼 입력값(`title`/`end_date`/플래그/카테고리)만 보유.
+  - 비즈니스 상태(현재 단계, 카페/투표 결과, 로딩/에러)는 모두 훅에서 주입.
+- **Hook** (`useGenerateCafeVote.js`)
+  - `step`, `cafe`, `vote`, `isGeneratingCafe`, `isCreatingVote`, `error`를 관리.
+  - `generateCafe(name)` → 입력 → preview, `createVote(settings)` → preview → done.
+  - `creator_id`는 MOCK_MODE에서는 `1`로 고정, 실 환경에서는 `userService.fetchUserInfo()`의 `id` 사용 (기존 `optionService` 패턴과 동일).
+- **Service** (`cafeService.js`)
+  - 두 API 모두 `apiClient` 경유. `MOCK_MODE`가 켜져 있으면 mock fixture를 반환.
+- **Mock** (`services/mock/mockCafeData.js`)
+  - 매장 이름에 "메가" / "스타벅스"가 포함되면 매칭되는 메뉴 템플릿을, 그 외에는 기본 템플릿을 사용.
+  - 백엔드 `CafeResponse`/`VoteResponse` 스키마와 1:1 호환되는 형태.
+
+## 권한 가드
+- 페이지(`/board/cafe/generate`)에서 `CULTURE_MANAGER` 또는 `ADMIN`만 통과. 그 외 역할은 안내 alert 후 `/chat`으로 리다이렉트.
+- 백엔드 `auto-generate` 엔드포인트는 `get_current_user`만 요구하므로 프론트의 가드는 UX 차원의 제어이며, 실제 권한 분기는 백엔드 응답을 기준으로 처리합니다.
+
+## 진입 동선 (Entry Point)
+- `/board` 페이지 상단 좌측의 `BoardCreateActions` 컴포넌트가 진입 버튼을 노출합니다.
+  - 위치 선정 사유: 카페 메뉴 투표는 본질적으로 "게시판에 새 투표를 만든다"의 자동화 변형이므로, 게시판 안에서 시작하는 동선이 가장 자연스럽습니다. Header 전역 네비는 일상적이지 않은 작업에 비해 슬롯 비용이 크고, `/chat`은 컨텍스트가 다르며, `/admin`은 시스템 관리 영역이라 부적합합니다.
+- 권한이 없는 사용자에게는 버튼 자체를 숨겨 시각적 잡음을 제거합니다. 페이지 가드는 별도로 동작하여 주소를 직접 입력해도 안전하게 차단됩니다.
+- 향후 공지 자동 생성 등 자동화 도구가 늘면 같은 컴포넌트 안에서 드롭다운으로 확장합니다 (현재는 YAGNI에 따라 단일 버튼).
+
+## 한계 및 후속 과제
+- 카페 자동 생성과 투표 생성이 별개 트랜잭션이므로, 투표 생성에서 실패하면 카페만 등록된 상태가 남습니다. 후속 작업으로 "다시 시도" 시 동일 카페를 재사용하도록 동작하지만, 백엔드 측 보상(rollback) 또는 카페 정리 API가 추가되면 함께 정비해야 합니다.
+- 현재 datetime-local 입력은 사용자의 로컬 시간대를 그대로 받습니다. 백엔드는 종료일을 UTC로 비교하므로 hook에서 `new Date(...).toISOString()`으로 변환합니다. 앞으로 명시적 시간대 선택이 필요해지면 별도 컨트롤로 분리하는 것을 권장합니다.
