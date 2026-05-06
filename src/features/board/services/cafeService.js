@@ -5,9 +5,11 @@
  */
 import { apiClient } from "@/lib/apiClient";
 import { MOCK_MODE } from "@/config/mockConfig";
+import { userService } from "@/services/api/userService";
 import {
   getMockAddedMenuItem,
   getMockCreatedVote,
+  getMockEligibleUsers,
   getMockGeneratedCafe,
 } from "./mock/mockCafeData";
 
@@ -45,6 +47,26 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 
 export const cafeService = {
+  /**
+   * 참여자 후보로 노출할 사용자 목록을 조회합니다.
+   * MOCK_MODE: 고정된 mock 사용자 6명. 실 환경: userService.fetchUsers() (ADMIN 전용).
+   * @returns {Promise<Array<{ id: number, username: string, name?: string, group?: string }>>}
+   */
+  async fetchEligibleUsers() {
+    if (MOCK_MODE) {
+      await sleep(200);
+      return getMockEligibleUsers();
+    }
+    const users = await userService.fetchUsers();
+    return (Array.isArray(users) ? users : []).map((u) => ({
+      id: u.id,
+      username: u.username,
+      name: u.username,
+      group: u.group?.name ?? null,
+    }));
+  },
+
+
   /**
    * 카페 이름만으로 LLM 기반 자동 생성된 카페 + 메뉴를 등록합니다.
    * @param {{ name: string }} payload

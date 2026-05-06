@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Sparkles,
   Trash2,
+  Users,
   Vote,
   X,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   FormInput,
+  FormMultiSelect,
   FormRadioGroup,
   FormSelect,
 } from "@/components/common/FormControls";
@@ -45,6 +47,7 @@ export function CafeVoteGenerator({ className }) {
     step,
     cafe,
     vote,
+    eligibleUsers,
     isGeneratingCafe,
     isCreatingVote,
     error,
@@ -78,6 +81,7 @@ export function CafeVoteGenerator({ className }) {
       {step === "preview" && cafe && (
         <PreviewSection
           cafe={cafe}
+          eligibleUsers={eligibleUsers}
           isCreatingVote={isCreatingVote}
           onCreateVote={createVote}
           onAddMenuItem={addMenuItem}
@@ -208,7 +212,7 @@ function CafeInputCard({ isLoading, onSubmit }) {
   );
 }
 
-function PreviewSection({ cafe, isCreatingVote, onCreateVote, onAddMenuItem, onDeleteMenuItem, onReset }) {
+function PreviewSection({ cafe, eligibleUsers, isCreatingVote, onCreateVote, onAddMenuItem, onDeleteMenuItem, onReset }) {
   const categoryOptions = useMemo(() => {
     const set = new Set(
       cafe.menu_items.map((m) => m.category).filter((c) => !!c)
@@ -233,7 +237,41 @@ function PreviewSection({ cafe, isCreatingVote, onCreateVote, onAddMenuItem, onD
     allow_add_option: "false",
     allow_multiple_choice: "false",
     category: ALL_CATEGORY,
+    participants: [], // 빈 배열 = 모든 사용자 참여 가능
   });
+
+  const participantOptions = useMemo(
+    () =>
+      (eligibleUsers || []).map((u) => ({
+        // 식별자는 username 으로 통일: 백엔드 user 응답이 numeric id를 항상 내려주지 않으므로
+        // username 기반 화이트리스트가 더 안정적이고, /vote/[id] 측 검증과 키가 일치합니다.
+        value: u.username,
+        label: u.group ? `${u.name || u.username} (${u.group})` : (u.name || u.username),
+      })),
+    [eligibleUsers]
+  );
+
+  // 그룹별 일괄 추가/해제용 매핑: { 'GS': ['sjng','mskang'], ... }
+  const groupMap = useMemo(() => {
+    const map = new Map();
+    (eligibleUsers || []).forEach((u) => {
+      if (!u.group) return;
+      const list = map.get(u.group) || [];
+      list.push(u.username);
+      map.set(u.group, list);
+    });
+    return [...map.entries()].map(([group, ids]) => ({ group, ids }));
+  }, [eligibleUsers]);
+
+  const handleToggleGroup = (groupIds) => {
+    setForm((prev) => {
+      const allSelected = groupIds.every((id) => prev.participants.includes(id));
+      const next = allSelected
+        ? prev.participants.filter((id) => !groupIds.includes(id))
+        : Array.from(new Set([...prev.participants, ...groupIds]));
+      return { ...prev, participants: next };
+    });
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -257,6 +295,8 @@ function PreviewSection({ cafe, isCreatingVote, onCreateVote, onAddMenuItem, onD
       allow_add_option: form.allow_add_option === "true",
       allow_multiple_choice: form.allow_multiple_choice === "true",
       category: form.category === ALL_CATEGORY ? null : form.category,
+      // username 문자열 배열 — VoteDetail / submitVote 양쪽이 username 으로 검증합니다.
+      participant_ids: form.participants.filter((v) => typeof v === "string" && v.length > 0),
     });
   };
 
@@ -372,6 +412,56 @@ function PreviewSection({ cafe, isCreatingVote, onCreateVote, onAddMenuItem, onD
               disabled={isCreatingVote}
               placeholder="카테고리 선택"
             />
+
+            <div>
+              <FormMultiSelect
+                label="참여 가능한 사용자"
+                name="participants"
+                value={form.participants}
+                onChange={handleChange}
+                options={participantOptions}
+                disabled={isCreatingVote || participantOptions.length === 0}
+                placeholder={
+                  participantOptions.length === 0
+                    ? "사용자 목록을 불러오는 중…"
+                    : "비워두면 모든 사용자 참여 가능"
+                }
+              />
+              {groupMap.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-400 mr-0.5">
+                    <Users className="w-3 h-3" />
+                    그룹 일괄 추가
+                  </span>
+                  {groupMap.map(({ group, ids }) => {
+                    const allSelected = ids.every((id) => form.participants.includes(id));
+                    return (
+                      <button
+                        key={group}
+                        type="button"
+                        disabled={isCreatingVote}
+                        onClick={() => handleToggleGroup(ids)}
+                        className={cn(
+                          "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors",
+                          allSelected
+                            ? "border-brand-green bg-brand-green/10 text-brand-green"
+                            : "border-gray-200 bg-white text-gray-600 hover:border-brand-green/40 hover:text-brand-green",
+                          isCreatingVote && "opacity-50 cursor-not-allowed"
+                        )}
+                      >
+                        <span>{group}</span>
+                        <span className="text-gray-400">({ids.length})</span>
+                        {allSelected && <CheckCircle2 className="w-3 h-3" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <p className="mt-2 ml-1 text-[11px] text-gray-400 leading-relaxed">
+                선택한 사용자만 투표에 참여할 수 있습니다. 비워두면 모두 참여 가능합니다.
+                그룹 칩을 누르면 해당 그룹의 모든 멤버가 한 번에 추가/해제됩니다.
+              </p>
+            </div>
 
             <FormRadioGroup
               label="익명 투표"

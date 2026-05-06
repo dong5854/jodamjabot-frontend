@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cafeService } from "@/features/board/services/cafeService";
 import { userService } from "@/services/api/userService";
 import { MOCK_MODE } from "@/config/mockConfig";
@@ -46,6 +46,25 @@ export function useGenerateCafeVote() {
   const [isGeneratingCafe, setIsGeneratingCafe] = useState(false);
   const [isCreatingVote, setIsCreatingVote] = useState(false);
   const [error, setError] = useState(null);
+  const [eligibleUsers, setEligibleUsers] = useState([]);
+
+  // preview 단계 진입 시 참여자 후보 사용자 목록을 한 번만 가져옴
+  useEffect(() => {
+    if (step !== "preview" || eligibleUsers.length > 0) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await cafeService.fetchEligibleUsers();
+        if (!cancelled) setEligibleUsers(list);
+      } catch (err) {
+        // 조회 실패 시 빈 목록 유지 → UI는 "참여자 제한 없음" 으로 동작
+        console.warn("[useGenerateCafeVote] eligible users fetch failed:", err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [step, eligibleUsers.length]);
 
   const generateCafe = async (name) => {
     if (!name?.trim()) {
@@ -123,6 +142,11 @@ export function useGenerateCafeVote() {
         creator_id: creatorId,
         event_id: null,
         category: settings.category || null,
+        // 백엔드는 미지원이지만 mock 흐름에서 화이트리스트로 사용된다 (MOCK_MODE 한정).
+        // 식별자는 username 문자열 — UserContext.userId / voteService 가 모두 username 을 사용.
+        participant_ids: Array.isArray(settings.participant_ids)
+          ? settings.participant_ids
+          : [],
       };
       const result = await cafeService.createVoteFromCafe(cafe.id, payload, { cafe });
       setVote(result);
@@ -145,6 +169,7 @@ export function useGenerateCafeVote() {
     step,
     cafe,
     vote,
+    eligibleUsers,
     isGeneratingCafe,
     isCreatingVote,
     error,

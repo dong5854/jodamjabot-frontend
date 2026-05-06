@@ -91,6 +91,53 @@ export const voteService = {
    * @returns {Promise<BaseResponse<object>>}
    */
   async submitVote(voteId, optionId, userId) {
+    if (MOCK_MODE) {
+      const vote = readMockVote(voteId);
+      if (vote) {
+        // 참여자 제한이 설정된 경우 sessionStorage 단계에서도 검증 (UI 강제 우회 방지).
+        // UserContext 가 시점에 따라 userId 를 숫자(jodami_user.userId) 또는 문자열(username)
+        // 으로 노출하므로 식별자 후보를 모두 모아 비교합니다.
+        if (Array.isArray(vote.participant_ids) && vote.participant_ids.length > 0) {
+          const candidates = new Set([String(userId)]);
+          if (typeof window !== "undefined") {
+            try {
+              const session = sessionStorage.getItem("jodami_user");
+              if (session) {
+                const parsed = JSON.parse(session);
+                if (parsed?.username) candidates.add(String(parsed.username));
+                if (parsed?.userId != null) candidates.add(String(parsed.userId));
+              }
+            } catch {
+              // ignore parsing errors
+            }
+          }
+          const allowed = vote.participant_ids.some((p) => candidates.has(String(p)));
+          if (!allowed) {
+            const error = new Error("이 투표는 지정된 참여자만 참여할 수 있습니다.");
+            error.status = 403;
+            throw error;
+          }
+        }
+
+        // 같은 voter_id 의 기존 표 제거 후 새로 추가 (재투표 동작 모사)
+        const updatedOptions = vote.options.map((opt) => {
+          const filtered = (opt.voter_ids || []).filter((vid) => String(vid) !== String(userId));
+          if (opt.id === optionId) {
+            const next = [...filtered, String(userId)];
+            return { ...opt, voter_ids: next, vote_count: next.length };
+          }
+          return { ...opt, voter_ids: filtered, vote_count: filtered.length };
+        });
+        const updatedVote = { ...vote, options: updatedOptions };
+        writeMockVote(voteId, updatedVote);
+        return {
+          status: "success",
+          message: "투표가 성공적으로 기록되었습니다.",
+          data: { success: true, message: "투표가 성공적으로 기록되었습니다." },
+        };
+      }
+    }
+
     const endpoint = `/api/v1/votes/${voteId}/submit`;
 
     try {

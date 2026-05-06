@@ -37,6 +37,20 @@ const pickMenuTemplate = (cafeName) => {
 };
 
 /**
+ * 참여자 후보용 mock 사용자 목록.
+ * 실 환경에서는 userService.fetchUsers() (ADMIN 전용) 또는 그룹원 조회 API 응답으로 대체합니다.
+ * @returns {Array<{ id: number, username: string, name: string, group: string }>}
+ */
+export const getMockEligibleUsers = () => [
+  { id: 1, username: "admin", name: "관리자", group: "조직문화팀" },
+  { id: 2, username: "sjng", name: "성정아", group: "GS" },
+  { id: 3, username: "dong", name: "동영", group: "DX" },
+  { id: 4, username: "hjkim", name: "김혜진", group: "DX" },
+  { id: 5, username: "mskang", name: "강민수", group: "GS" },
+  { id: 6, username: "yslee", name: "이연석", group: "조직문화팀" },
+];
+
+/**
  * 자동 생성된 카페 응답 mock.
  * 백엔드 CafeResponse 스키마와 동일한 형태를 반환합니다.
  * @param {string} name
@@ -118,6 +132,9 @@ export const getMockCreatedVote = ({ cafe, payload }) => {
     creator_id: payload.creator_id,
     event_id: payload.event_id ?? null,
     status: "IN_PROGRESS",
+    // 참여자 화이트리스트는 백엔드 미지원이라 mock 전용 메타데이터로 보관.
+    // 빈 배열/undefined = 모든 사용자 참여 가능.
+    participant_ids: Array.isArray(payload.participant_ids) ? payload.participant_ids : [],
     options: filteredMenus.map((menu, idx) => ({
       id: voteId * 100 + idx + 1,
       title: menu.name,

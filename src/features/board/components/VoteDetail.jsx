@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, RotateCcw, Clock, Info, Plus, ShieldAlert, XCircle } from "lucide-react";
+import { CheckCircle2, RotateCcw, Clock, Info, Lock, Plus, ShieldAlert, XCircle } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 
@@ -35,7 +35,7 @@ import { Input } from "@/components/ui/input";
  * @param {VoteData} props.voteData - 투표 정보 데이터
  */
 export default function VoteDetail({ voteData: initialVoteData }) {
-  const { userRole: contextUserRole, user, isLoading } = useUser();
+  const { userRole: contextUserRole, user, userId: contextUserId, isLoading } = useUser();
   const {
     voteData,
     isVoted,
@@ -104,6 +104,15 @@ export default function VoteDetail({ voteData: initialVoteData }) {
   const statusInfo = getStatusInfo();
   // 투표가 종료되었거나, 이미 확정/취소된 경우 투표 입력 불가
   const isLocked = isExpiredStatus || isConfirmed || isCanceled;
+
+  // 참여자 화이트리스트 검사 (백엔드 미지원 — MOCK_MODE 한정 메타데이터로 동작)
+  // 식별자는 username 문자열을 사용하여 UserContext.userId 와 키가 일치하도록 함.
+  const participantIds = Array.isArray(voteData.participant_ids) ? voteData.participant_ids : [];
+  const hasParticipantRestriction = participantIds.length > 0;
+  const currentUsername = user?.username || contextUserId;
+  const isAllowedParticipant =
+    !hasParticipantRestriction ||
+    (currentUsername != null && participantIds.map(String).includes(String(currentUsername)));
 
   // 최다 득표 항목 찾기 (확정용)
   const getWinner = () => {
@@ -246,8 +255,23 @@ export default function VoteDetail({ voteData: initialVoteData }) {
           ))}
         </RadioGroup>
 
-        {/* 참여자 항목 추가 (allow_add_option=true 일 때만) */}
-        {voteData.allow_add_option && !isLocked && (
+        {/* 참여자 화이트리스트가 설정되어 있고 현재 사용자가 명단 밖일 때 안내 */}
+        {hasParticipantRestriction && !isAllowedParticipant && !isLocked && (
+          <div className="mt-6 p-4 rounded-2xl border-2 border-amber-200 bg-amber-50 flex items-start gap-3">
+            <div className="shrink-0 p-2 bg-amber-500 rounded-xl shadow-lg shadow-amber-200">
+              <Lock className="w-5 h-5 text-white" />
+            </div>
+            <div className="text-left">
+              <p className="text-amber-900 font-black text-sm">지정된 참여자만 투표할 수 있어요.</p>
+              <p className="text-amber-700 text-xs font-bold opacity-80 mt-0.5">
+                투표 게시자가 사전에 선택한 참여자에게만 제출 권한이 부여되어 있습니다.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* 참여자 항목 추가 (allow_add_option=true 이고 허용된 참여자일 때만) */}
+        {voteData.allow_add_option && !isLocked && isAllowedParticipant && (
           <AddOptionForm onAdd={handleAddOption} />
         )}
 
@@ -271,10 +295,10 @@ export default function VoteDetail({ voteData: initialVoteData }) {
           ) : (
             <Button
               onClick={handleSubmit}
-              disabled={!selectedOption || isSubmitting || isLocked}
+              disabled={!selectedOption || isSubmitting || isLocked || !isAllowedParticipant}
               className={cn(
                 "w-full !h-[46px] rounded-2xl font-black text-white transition-all duration-300 !flex !items-center !justify-center gap-2 shadow-xl active:scale-[0.97]",
-                selectedOption && !isSubmitting && !isLocked
+                selectedOption && !isSubmitting && !isLocked && isAllowedParticipant
                   ? "!bg-brand-green hover:bg-emerald-600 shadow-brand-green/30"
                   : "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
               )}
