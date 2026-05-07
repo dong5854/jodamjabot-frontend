@@ -88,11 +88,13 @@ export const boardService = {
    * 백엔드는 vote 도메인의 submit 엔드포인트를 사용한다.
    * @param {number|string} postId 투표 ID.
    * @param {number} optionId 선택한 옵션 ID.
+   * @param {string|number} userId 투표자 식별자 (username 또는 user.id).
    * @returns {Promise<object>}
    */
-  async submitVote(postId, optionId) {
+  async submitVote(postId, optionId, userId) {
     const res = await apiClient.post(`/api/v1/votes/${postId}/submit`, {
       option_id: optionId,
+      user_id: userId,
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));

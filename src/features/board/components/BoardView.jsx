@@ -1,14 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { useUser } from "@/context/UserContext";
 import { NoticeForm } from "./NoticeForm";
 import { VoteForm } from "./VoteForm";
 import { boardService } from "@/features/board/services/boardService";
 
 export function BoardView() {
-    const { isAdminMode } = useUser();
+    const { isAdminMode, userId } = useUser();
     const [posts, setPosts] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -54,6 +53,11 @@ export function BoardView() {
         }
     };
 
+    // 인라인 투표 제출 — 카드를 떠나지 않고 board 안에서 직접 투표
+    const handleVote = async (postId, optionId) => {
+        await boardService.submitVote(postId, optionId, userId);
+    };
+
     if (isLoading) {
         return (
             <div className="space-y-6">
@@ -92,18 +96,15 @@ export function BoardView() {
 
                 if (post.type === "vote") {
                     return (
-                        <Link
-                            key={`vote-${post.id}`}
-                            href={`/vote/${post.id}`}
-                            className={`${wrapperClass} block focus:outline-none focus:ring-2 focus:ring-brand-green/40`}
-                        >
+                        <div key={`vote-${post.id}`} className={wrapperClass}>
                             <VoteForm
                                 post={post}
                                 isAdminMode={isAdminMode}
                                 onDelete={() => handleDelete(post.id)}
                                 onCloseVote={() => handleCloseVote(post.id)}
+                                onVote={handleVote}
                             />
-                        </Link>
+                        </div>
                     );
                 }
 

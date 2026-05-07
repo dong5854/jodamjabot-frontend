@@ -6,22 +6,42 @@ import { Button } from "@/components/ui/button";
 import { Trash2, StopCircle, CheckSquare } from "lucide-react";
 import { FormRadioGroup } from "@/components/common/FormControls";
 
-export function VoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
+export function VoteForm({ post, isAdminMode, onDelete, onCloseVote, onVote }) {
     // API로 받아온 투표 옵션 데이터를 초기 상태로 사용
     const [options, setOptions] = useState(post.options || []);
     const [selectedOption, setSelectedOption] = useState(null);
     const [hasVoted, setHasVoted] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState(null);
 
     const totalVotes = options.reduce((sum, opt) => sum + opt.votes, 0);
 
     const handleVote = async () => {
-        if (!selectedOption) return;
-        
-        // 실제 연동 시 boardService.submitVote(post.id, selectedOption) 호출
-        setOptions(prev => prev.map(opt => 
-            opt.id.toString() === selectedOption ? { ...opt, votes: opt.votes + 1 } : opt
+        if (!selectedOption || isSubmitting) return;
+        setIsSubmitting(true);
+        setError(null);
+
+        const optionId = Number(selectedOption);
+
+        // 낙관적 업데이트
+        setOptions(prev => prev.map(opt =>
+            opt.id === optionId ? { ...opt, votes: opt.votes + 1 } : opt
         ));
-        setHasVoted(true);
+
+        try {
+            if (onVote) {
+                await onVote(post.id, optionId);
+            }
+            setHasVoted(true);
+        } catch (err) {
+            // 롤백
+            setOptions(prev => prev.map(opt =>
+                opt.id === optionId ? { ...opt, votes: Math.max(0, opt.votes - 1) } : opt
+            ));
+            setError(err?.message || "투표 제출에 실패했습니다.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -114,13 +134,19 @@ export function VoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
                                 onChange={(e) => setSelectedOption(e.target.value)}
                                 options={options.map(opt => ({ value: opt.id.toString(), label: opt.label }))}
                             />
-                            
-                            <Button 
+
+                            {error && (
+                                <p role="alert" className="text-xs font-semibold text-red-500 mt-2">
+                                    {error}
+                                </p>
+                            )}
+
+                            <Button
                                 onClick={handleVote}
-                                disabled={!selectedOption}
+                                disabled={!selectedOption || isSubmitting}
                                 className="w-full mt-5 bg-brand-green hover:bg-brand-green/90 text-white shadow-sm disabled:bg-gray-300 disabled:text-gray-500"
                             >
-                                투표하기
+                                {isSubmitting ? "제출 중…" : "투표하기"}
                             </Button>
                         </div>
                     )}
