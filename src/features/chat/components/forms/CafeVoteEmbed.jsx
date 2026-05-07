@@ -60,7 +60,7 @@ export function CafeVoteEmbed({ onMessage, className }) {
     } else if (step === "done" && vote) {
       onMessage(
         "assistant",
-        `✅ 카페 메뉴 투표가 시작됐어요! 투표 ID: ${vote.id}\n/vote/${vote.id} 에서 결과를 확인할 수 있어요.`
+        `✅ 카페 메뉴 투표가 시작됐어요! 투표 ID: ${vote.id}\n/board 에서 결과 확인 및 투표가 가능해요.`
       );
     }
 

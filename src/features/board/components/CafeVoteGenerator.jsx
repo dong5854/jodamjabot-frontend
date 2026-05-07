@@ -244,7 +244,7 @@ export function PreviewSection({ cafe, eligibleUsers, isCreatingVote, onCreateVo
     () =>
       (eligibleUsers || []).map((u) => ({
         // 식별자는 username 으로 통일: 백엔드 user 응답이 numeric id를 항상 내려주지 않으므로
-        // username 기반 화이트리스트가 더 안정적이고, /vote/[id] 측 검증과 키가 일치합니다.
+        // username 기반 화이트리스트가 BoardView 의 인라인 투표 검증과도 키가 일치합니다.
         value: u.username,
         label: u.group ? `${u.name || u.username} (${u.group})` : (u.name || u.username),
       })),
@@ -682,7 +682,7 @@ export function SuccessCard({ vote, cafe, onReset }) {
               asChild
               className="bg-brand-green hover:bg-brand-green/90 text-white"
             >
-              <Link href={`/vote/${vote.id}`} className="inline-flex items-center gap-1.5">
+              <Link href="/board" className="inline-flex items-center gap-1.5">
                 투표 보러가기
                 <ArrowRight className="w-4 h-4" />
               </Link>
