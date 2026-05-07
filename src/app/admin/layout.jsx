@@ -12,7 +12,7 @@ export default function AdminLayout({ children }) {
     if (!isLoading) {
       if (!isAuthenticated) {
         router.push("/login?redirect=/admin");
-      } else if (userRole !== "ADMIN") {
+      } else if (userRole !== "ADMIN" && userRole !== "CULTURE_MANAGER" && userRole !== "CHANGE_MANAGER") {
         alert("접근 권한이 없습니다. 관리자만 접근 가능합니다.");
         router.push("/chat");
       }
@@ -28,7 +28,7 @@ export default function AdminLayout({ children }) {
   }
 
   // 로딩이 끝났고 권한이 있는 경우에만 렌더링
-  if (!isAuthenticated || userRole !== "ADMIN") {
+  if (!isAuthenticated || (userRole !== "ADMIN" && userRole !== "CULTURE_MANAGER" && userRole !== "CHANGE_MANAGER")) {
     return null;
   }
 
@@ -42,7 +42,13 @@ export default function AdminLayout({ children }) {
             </div>
             <div className="flex items-center space-x-4">
               <button
-                onClick={() => router.push("/chat")}
+                onClick={() => {
+                  if (typeof window !== "undefined" && window.history.length > 1) {
+                    router.back();
+                  } else {
+                    router.push("/board");
+                  }
+                }}
                 className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium"
               >
                 사용자 모드로 이동

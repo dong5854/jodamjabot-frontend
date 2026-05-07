@@ -51,7 +51,7 @@ export function Header({ initialIsAuthenticated = false, initialUserRole = null 
                     <span className="hidden sm:inline">Board</span>
                 </Link>
 
-                {isAuthenticated && userRole === "ADMIN" && (
+                {isAuthenticated && (userRole === "ADMIN" || userRole === "CULTURE_MANAGER" || userRole === "CHANGE_MANAGER") && (
                     <Link
                         href="/admin"
                         className={cn(

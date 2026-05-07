@@ -6,11 +6,17 @@ import { NoticeForm } from "./NoticeForm";
 import { VoteForm } from "./VoteForm";
 import { BoardCardSkeletonList } from "./BoardCardSkeleton";
 import { boardService } from "@/features/board/services/boardService";
+import { useSummary } from "@/features/board/hooks/useSummary";
+import { useRouter } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
+import { Megaphone } from "lucide-react";
 
 export function BoardView() {
     const { isAdminMode, userId, user } = useUser();
+    const router = useRouter();
+    const { events: completedEvents, fetchCompletedEvents } = useSummary();
     // 백엔드가 ``adder_id`` 로 numeric 을 요구하므로 JWT sub(=user.id) 를 우선
-    // 사용하고, sub 가 없을 때만 userId 로 fallback (mock/legacy 경로용).
+    // 사용하고, sub 가 없을 때만 userId 로 fallback.
     const numericUserId = (() => {
         const candidates = [user?.sub, userId];
         for (const c of candidates) {
@@ -37,8 +43,13 @@ export function BoardView() {
             }
         }
         fetchPosts();
+        
+        if (isAdminMode) {
+            fetchCompletedEvents();
+        }
+        
         return () => { isMounted = false; };
-    }, []);
+    }, [isAdminMode, fetchCompletedEvents]);
 
     // 글 삭제 액션 (백엔드 미구현 시 alert)
     const handleDelete = async (id) => {
@@ -51,14 +62,12 @@ export function BoardView() {
         }
     };
 
-    // 투표 종료 액션
+    // 투표 종료 액션 — 종료된 투표는 board 에서 즉시 사라진다 (develop 거동)
     const handleCloseVote = async (id) => {
-        if (!confirm("이 투표를 종료하시겠습니까?")) return;
+        if (!confirm("이 투표를 종료하시겠습니까? (종료 시 게시판에서 사라집니다)")) return;
         try {
             await boardService.closeVote(id);
-            setPosts(prev => prev.map(post =>
-                post.id === id ? { ...post, isActive: false } : post
-            ));
+            setPosts((prev) => prev.filter((post) => post.id !== id));
         } catch (err) {
             alert(err?.message || "투표 종료에 실패했습니다.");
         }
@@ -67,6 +76,11 @@ export function BoardView() {
     // 인라인 투표 제출 — 카드를 떠나지 않고 board 안에서 직접 투표
     const handleVote = async (postId, optionId) => {
         await boardService.submitVote(postId, optionId, userId);
+    };
+
+    // 차량배차 매칭 실행 — VoteForm 내부 모달이 결과를 표시
+    const handleCarDispatch = async (postId) => {
+        return await boardService.playCarDispatch(postId);
     };
 
     // 인라인 항목 추가 — allow_add_option=true 인 투표 한정
@@ -97,6 +111,28 @@ export function BoardView() {
 
     return (
         <div className="space-y-6">
+            {isAdminMode && (
+                <Card 
+                    className="cursor-pointer hover:shadow-md transition-shadow bg-gradient-to-br from-brand-green/10 to-brand-yellow/10 border border-brand-green/20"
+                    onClick={() => router.push('/admin/notices')}
+                >
+                    <CardContent className="flex items-center justify-between p-6 h-auto py-5">
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 bg-white rounded-full shadow-sm">
+                                <Megaphone className="w-6 h-6 text-brand-green" />
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-bold text-gray-900">[공지] 건수</h3>
+                                <p className="text-sm text-gray-500">완료된 행사의 AI 공지를 확인/생성하세요.</p>
+                            </div>
+                        </div>
+                        <div className="text-3xl font-bold text-brand-green pr-2">
+                            {completedEvents.length}건
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
             {posts.map(post => {
                 const wrapperClass = "relative rounded-xl bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-sm hover:shadow-md transition-shadow";
 
@@ -122,6 +158,7 @@ export function BoardView() {
                                 onCloseVote={() => handleCloseVote(post.id)}
                                 onVote={handleVote}
                                 onAddOption={handleAddOption}
+                                onCarDispatch={handleCarDispatch}
                             />
                         </div>
                     );

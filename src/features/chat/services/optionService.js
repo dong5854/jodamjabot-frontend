@@ -66,27 +66,28 @@ export const optionService = {
                     finalPrizes.push("꽝");
                 }
 
-                // 3. 백엔드 setup API 호출
-                const response = await apiClient.post('/api/v1/ladder-game/setup', {
+                // 3. 백엔드 play API 호출
+                const response = await apiClient.post('/api/v1/ladder-game/play', {
                     group_name: formData.group_name,
-                    creator_id: user.id,
                     prizes: finalPrizes,
                     participant_ids: formData.participant_ids
                 });
 
                 if (!response.ok) {
                     const errorJson = await response.json().catch(() => ({}));
-                    return `사다리타기 세팅에 실패했습니다. (사유: ${errorJson.message || '인원수가 일치하지 않거나 오류가 발생했습니다.'})`;
+                    return `사다리타기 매칭에 실패했습니다. (사유: ${errorJson.detail || errorJson.message || '인원수가 일치하지 않거나 오류가 발생했습니다.'})`;
                 }
 
                 const resultBody = await response.json();
-                const setupData = resultBody.data || resultBody;
+                const resultData = resultBody.data || resultBody;
                 
-                return `✅ **${user.group.name}** 그룹원 전용 사다리타기 방이 개설되었습니다!\n${setupData.message}\n(사다리 투표 ID: ${setupData.vote_id})\n이제 동료들이 투표 시스템에서 번호를 고르면 전체 결과를 매칭할 수 있습니다.`;
+                const formattedResults = resultData.results.map(r => `${r.participant}: ${r.result}`).join('\n');
+                
+                return `🎯 **${user.group.name}** 사다리타기 결과가 나왔습니다!\n\n${formattedResults}`;
                 
             } catch (error) {
-                console.error("ladder-game setup error:", error);
-                return "네트워크 오류가 발생하여 사다리타기 방을 만들 수 없습니다.";
+                console.error("ladder-game play error:", error);
+                return "네트워크 오류가 발생하여 사다리타기 결과를 가져올 수 없습니다.";
             }
         }
 
@@ -95,17 +96,14 @@ export const optionService = {
             try {
                 // 1. 현재 사용자 정보 로드 (명시적으로 로드하여 작성자 ID 획득)
                 const user = await userService.fetchUserInfo();
-                const carCount = parseInt(formData.car_count || 1, 10);
-
-                if (!formData.group_name || !(formData.participant_ids?.length > 0)) {
-                    return "대상 그룹과 참여자를 1명 이상 명확히 선택해 주세요.";
+                if (!formData.group_name) {
+                    return "대상 그룹을 선택해 주세요.";
                 }
 
                 const response = await apiClient.post('/api/v1/car-dispatch/setup', {
                     group_name: formData.group_name,
                     creator_id: user.id,
-                    participant_ids: formData.participant_ids,
-                    car_count: carCount
+                    participant_ids: formData.participant_ids?.length > 0 ? formData.participant_ids : undefined
                 });
 
                 if (!response.ok) {

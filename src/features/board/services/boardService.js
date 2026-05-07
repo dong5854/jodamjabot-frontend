@@ -30,6 +30,7 @@ function adaptBoardItem(item) {
     type: item.type,
     title: item.title,
     createdAt: item.created_at,
+    creatorId: item.creator_id ?? null,
     isActive: item.is_active,
     author: item.summary || "조직문화팀",
     content: "",
@@ -46,6 +47,7 @@ function adaptBoardItem(item) {
     return {
       ...base,
       options,
+      category: item.payload?.category ?? null,
       allowAddOption: !!item.payload?.allow_add_option,
       allowMultipleChoice: !!item.payload?.allow_multiple_choice,
     };
@@ -112,16 +114,6 @@ export const boardService = {
   },
 
   /**
-   * 게시글을 삭제합니다.
-   * 백엔드 통합 삭제 API 가 도입되기 전까지는 명시적으로 미지원 에러를 던집니다.
-   * @param {number|string} _postId
-   * @returns {Promise<never>}
-   */
-  async deletePost(_postId) {
-    throw new Error("게시글 삭제 API 는 아직 백엔드에 구현되어 있지 않습니다.");
-  },
-
-  /**
    * 투표에 새 항목을 추가합니다 (allow_add_option=true 일 때만 호출 가능).
    * 갱신된 옵션 목록을 BoardView 가 기대하는 형태로 매핑해 반환한다.
    * @param {number|string} postId 투표 ID.
@@ -150,7 +142,17 @@ export const boardService = {
   },
 
   /**
-   * 투표를 강제 종료합니다.
+   * 게시글을 삭제합니다.
+   * 백엔드 통합 삭제 API 가 도입되기 전까지는 명시적으로 미지원 에러를 던집니다.
+   * @param {number|string} _postId
+   * @returns {Promise<never>}
+   */
+  async deletePost(_postId) {
+    throw new Error("게시글 삭제 API 는 아직 백엔드에 구현되어 있지 않습니다.");
+  },
+
+  /**
+   * 투표를 강제 종료합니다 (백엔드 라우트는 POST).
    * @param {number|string} postId
    * @returns {Promise<object>}
    */
@@ -159,6 +161,49 @@ export const boardService = {
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
       const error = new Error(errBody.message || "투표 종료에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    return await res.json();
+  },
+
+  /**
+   * 차량배차 셋업 (역할 투표 생성).
+   * 백엔드는 BaseResponse 로 감싸지 않고 raw payload 를 반환한다.
+   * @param {{ group_name: string, creator_id: number, participant_ids?: number[] }} formData
+   * @returns {Promise<object>} CarDispatchSetupResponse
+   */
+  async setupCarDispatch(formData) {
+    const res = await apiClient.post("/api/v1/car-dispatch/setup", {
+      group_name: formData.group_name,
+      creator_id: formData.creator_id,
+      participant_ids:
+        formData.participant_ids?.length > 0 ? formData.participant_ids : undefined,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "배차 셋업에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    return await res.json();
+  },
+
+  /**
+   * 차량배차 매칭 실행.
+   * 백엔드는 BaseResponse 로 감싸지 않고 raw CarDispatchResponse 를 반환한다.
+   * @param {number|string} postId vote_id
+   * @returns {Promise<object>} 배차 결과 데이터
+   */
+  async playCarDispatch(postId) {
+    const res = await apiClient.post("/api/v1/car-dispatch/play", {
+      vote_id: postId,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "차량 배차에 실패했습니다.");
       error.status = res.status;
       error.details = errBody;
       throw error;

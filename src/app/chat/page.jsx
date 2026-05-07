@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ChatInput } from "@/features/chat/components/ChatInput";
 import { ConverseView } from "@/features/chat/components/ConverseView";
 import { OptionView } from "@/features/chat/components/OptionView";
+import { SummaryView } from "@/features/chat/components/SummaryView";
 import { UserBubble } from "@/features/chat/components/UserBubble";
 
 // --- 상수 및 데이터 (Constants & Data) ---
@@ -34,9 +35,9 @@ function ChatContent() {
     const query = searchParams.get("q");
 
     const handleChatSubmit = (text) => {
-        // 1. 공지/서머리 관련
+        // 1. 공지/서머리 관련 (입력 키워드에 summary, 썸머리, 공지가 포함되면 summary 모드로 라우팅)
         if (text.toLowerCase().includes("summary") || text.includes("썸머리") || text.includes("공지")) {
-            router.push("/board/notice/generate");
+            router.push("/chat?mode=summary");
             return;
         }
 
@@ -78,7 +79,12 @@ function ChatContent() {
         return <OptionView theme={searchParams.get("theme")} />;
     }
 
-    // 3. 기본 화면 (초기 인삿말 화면)
+    // 3. 서머리(Summary) 뷰
+    if (mode === "summary") {
+        return <SummaryView />;
+    }
+
+    // 4. 기본 화면 (초기 인삿말 화면)
     return (
         <main className="flex flex-col items-center justify-center h-full bg-gray-50">
             <div className="w-full max-w-2xl px-4 flex flex-col items-center">

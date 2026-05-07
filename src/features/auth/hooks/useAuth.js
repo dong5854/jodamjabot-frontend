@@ -62,7 +62,8 @@ export function useLogin() {
 
       // UserContext에 사용자 정보 저장
       login({
-        userId: user?.username || user?.userId,
+        userId: user?.sub || user?.userId || user?.username,
+        username: user?.username,
         userRole: user?.role || user?.userRole,
         sub: user?.sub,
       });
