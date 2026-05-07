@@ -39,7 +39,7 @@ function adaptBoardItem(item) {
     const options = Array.isArray(item.payload?.options)
       ? item.payload.options.map((o) => ({
           id: o.id,
-          label: o.title ?? o.text ?? "",
+          label: o.title ?? "",
           votes: o.vote_count ?? 0,
         }))
       : [];
