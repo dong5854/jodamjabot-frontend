@@ -4,11 +4,6 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export const dynamic = "force-dynamic";
 
-// listing 응답에 짧은 stale 캐시를 허용해 재방문/뒤로가기 시 즉시 표시.
-// 5초 max-age + 30초 stale-while-revalidate. 단건 조회나 변동이 잦은
-// 응답이 캐시되지 않도록 GET 화이트리스트 prefix 로만 적용한다.
-const SHORT_STALE_GET_PREFIXES = ["board/posts", "votes"];
-
 /**
  * 범용 API 프록시 핸들러
  * Next.js Route Handler를 통해 들어오는 모든 /api/v1/* 요청을 FastAPI 백엔드로 포워딩합니다.
@@ -64,24 +59,12 @@ async function proxyRequest(request, { params }) {
       console.error(`[Proxy] 401 Unauthorized from backend for ${backendUrl}`);
     }
 
-    // 캐시 정책: GET 화이트리스트만 짧은 stale 허용, 그 외는 no-store 유지.
-    const isGet = request.method === "GET";
-    const isAuthOk = backendRes.status >= 200 && backendRes.status < 300;
-    const matchesShortStale = SHORT_STALE_GET_PREFIXES.some((prefix) =>
-      apiPath === prefix || apiPath.startsWith(`${prefix}/`) || apiPath.startsWith(`${prefix}?`)
-    );
-    if (isGet && isAuthOk && matchesShortStale) {
-      responseHeaders.set(
-        "Cache-Control",
-        "private, max-age=5, stale-while-revalidate=30"
-      );
-      responseHeaders.delete("Pragma");
-      responseHeaders.delete("Expires");
-    } else {
-      responseHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-      responseHeaders.set("Pragma", "no-cache");
-      responseHeaders.set("Expires", "0");
-    }
+    // mutation 직후 stale data 가 표시되지 않도록 모든 응답을 no-store 로 둔다.
+    // (이전에는 board/posts 등에 짧은 stale 캐시를 허용했으나, 새로 만든
+    // 투표가 board 에 즉시 반영되지 않는 부작용이 있어 일괄 차단한다.)
+    responseHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    responseHeaders.set("Pragma", "no-cache");
+    responseHeaders.set("Expires", "0");
 
     return new NextResponse(backendRes.body, {
       status: backendRes.status,
