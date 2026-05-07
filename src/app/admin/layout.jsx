@@ -42,7 +42,13 @@ export default function AdminLayout({ children }) {
             </div>
             <div className="flex items-center space-x-4">
               <button
-                onClick={() => router.push("/chat")}
+                onClick={() => {
+                  if (typeof window !== "undefined" && window.history.length > 1) {
+                    router.back();
+                  } else {
+                    router.push("/board");
+                  }
+                }}
                 className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium"
               >
                 사용자 모드로 이동
