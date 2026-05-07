@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useUser } from "@/context/UserContext";
 import { NoticeForm } from "./NoticeForm";
 import { VoteForm } from "./VoteForm";
+import { BoardCardSkeletonList } from "./BoardCardSkeleton";
 import { boardService } from "@/features/board/services/boardService";
 
 export function BoardView() {
@@ -59,14 +60,7 @@ export function BoardView() {
     };
 
     if (isLoading) {
-        return (
-            <div className="space-y-6">
-                {/* 스켈레톤 UI (로딩 중) */}
-                {[1, 2].map(n => (
-                    <div key={n} className="h-64 rounded-xl bg-gray-100 animate-pulse border border-gray-200" />
-                ))}
-            </div>
-        );
+        return <BoardCardSkeletonList count={3} />;
     }
 
     if (error) {
