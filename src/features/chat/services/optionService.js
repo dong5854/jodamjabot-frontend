@@ -96,17 +96,14 @@ export const optionService = {
             try {
                 // 1. 현재 사용자 정보 로드 (명시적으로 로드하여 작성자 ID 획득)
                 const user = await userService.fetchUserInfo();
-                const carCount = parseInt(formData.car_count || 1, 10);
-
-                if (!formData.group_name || !(formData.participant_ids?.length > 0)) {
-                    return "대상 그룹과 참여자를 1명 이상 명확히 선택해 주세요.";
+                if (!formData.group_name) {
+                    return "대상 그룹을 선택해 주세요.";
                 }
 
                 const response = await apiClient.post('/api/v1/car-dispatch/setup', {
                     group_name: formData.group_name,
                     creator_id: user.id,
-                    participant_ids: formData.participant_ids,
-                    car_count: carCount
+                    participant_ids: formData.participant_ids?.length > 0 ? formData.participant_ids : undefined
                 });
 
                 if (!response.ok) {

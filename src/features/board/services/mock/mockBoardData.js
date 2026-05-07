@@ -39,5 +39,19 @@ export const MOCK_BOARD_DATA = [
         author: "조직문화팀",
         createdAt: "2026-05-04T16:00:00Z",
         isActive: true, // 투표 진행 중 여부
+    },
+    {
+        id: 4,
+        type: "vote",
+        title: "[차량배차] 역할 투표 (그룹: 전체)",
+        content: "차량배차 매칭을 시작할게요! 배차 대상 그룹 및 참여자를 선택해주세요. 참여자들에게는 '운전자', '탑승자', '선택안함' 역할 투표가 발송됩니다.",
+        options: [
+            { id: 1, label: "운전자", votes: 2 },
+            { id: 2, label: "탑승자", votes: 4 },
+            { id: 3, label: "선택안함", votes: 1 },
+        ],
+        author: "시스템",
+        createdAt: "2026-05-07T08:00:00Z",
+        isActive: true,
     }
 ];

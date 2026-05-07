@@ -37,11 +37,9 @@ export function BoardView() {
 
     // 투표 종료 액션
     const handleCloseVote = async (id) => {
-        if (confirm("이 투표를 종료하시겠습니까?")) {
+        if (confirm("이 투표를 종료하시겠습니까? (종료 시 게시판에서 사라집니다)")) {
             await boardService.closeVote(id);
-            setPosts(prev => prev.map(post => 
-                post.id === id ? { ...post, isActive: false } : post
-            ));
+            setPosts(prev => prev.filter(post => post.id !== id));
         }
     };
 

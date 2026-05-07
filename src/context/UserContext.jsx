@@ -42,8 +42,9 @@ export function UserProvider({ children }) {
       try {
         const parsedUser = JSON.parse(storedUser);
         setUser({
-          userId: parsedUser.username || parsedUser.userId,
-          userRole: parsedUser.role || parsedUser.userRole,
+          userId: parsedUser.id || (typeof parsedUser.userId === 'number' ? parsedUser.userId : null) || parsedUser.username,
+          username: parsedUser.username,
+          userRole: parsedUser.userRole || parsedUser.role,
           sub: parsedUser.sub,
         });
       } catch {
