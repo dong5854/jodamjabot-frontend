@@ -7,17 +7,20 @@ import { LayoutGrid, LogIn, LogOut, Shield } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 
-export function Header() {
-    const { isAuthenticated, userRole, logout } = useUser();
-    // 정적 영역(로고 + Board 링크)은 SSR 에서 바로 렌더링한다. 인증 상태에
-    // 의존하는 우측 액션(Admin/로그인/로그아웃) 만 ``mounted`` 게이트로 둬서
-    // hydration 직후에 채워 넣는다. SSR/CSR 첫 렌더 트리가 동일하므로
-    // hydration mismatch 가 발생하지 않는다.
+export function Header({ initialIsAuthenticated = false, initialUserRole = null }) {
+    const ctx = useUser();
+    // SSR/첫 클라이언트 렌더에서는 layout 이 쿠키로부터 추론한 초기값을 사용해
+    // 헤더 우측 액션(Admin/로그아웃 vs 로그인) 을 그려둔다. 마운트가 끝나면
+    // UserContext 의 라이브 상태로 자동 전환되어 로그인/로그아웃이 즉시 반영된다.
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
         setMounted(true);
     }, []);
+
+    const isAuthenticated = mounted ? ctx.isAuthenticated : initialIsAuthenticated;
+    const userRole = mounted ? ctx.userRole : initialUserRole;
+    const logout = ctx.logout;
 
     return (
         <header
@@ -48,7 +51,7 @@ export function Header() {
                     <span className="hidden sm:inline">Board</span>
                 </Link>
 
-                {mounted && isAuthenticated && userRole === "ADMIN" && (
+                {isAuthenticated && userRole === "ADMIN" && (
                     <Link
                         href="/admin"
                         className={cn(
@@ -63,7 +66,7 @@ export function Header() {
 
                 <div className="w-[1px] h-4 bg-gray-200 mx-1" />
 
-                {mounted && isAuthenticated && (
+                {isAuthenticated ? (
                     <Button
                         variant="outline"
                         size="sm"
@@ -73,8 +76,7 @@ export function Header() {
                         <LogOut className="w-4 h-4 mr-1.5" />
                         <span className="hidden sm:inline">로그아웃</span>
                     </Button>
-                )}
-                {mounted && !isAuthenticated && (
+                ) : (
                     <Link
                         href="/login"
                         className={cn(
