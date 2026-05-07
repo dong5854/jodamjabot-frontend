@@ -22,6 +22,8 @@ const SUGGESTED_PROMPTS = [
     { label: "#회식 장소 추천해줘", href: "/chat?mode=option&theme=restaurant" },
     { label: "#탕비실 간식 추천해줘", href: "/chat?mode=option&theme=snack" },
     { label: "#파트원들로 사다리타기 만들어줘", href: "/chat?mode=option&theme=random" },
+    { label: "#우리 그룹으로 제비뽑기 해줘", href: "/chat?mode=option&theme=lucky_draw" },
+    { label: "#워크샵 차량배차 해줘", href: "/chat?mode=option&theme=car_dispatch" },
 ];
 
 function ChatContent() {
@@ -31,7 +33,31 @@ function ChatContent() {
     const query = searchParams.get("q");
 
     const handleChatSubmit = (text) => {
-        // mode=converse로 라우팅
+        // 1. 공지/서머리 관련
+        if (text.toLowerCase().includes("summary") || text.includes("썸머리") || text.includes("공지")) {
+            router.push("/board/notice/generate");
+            return;
+        }
+
+        // 2. 제비뽑기 관련
+        if (text.includes("제비뽑기")) {
+            router.push("/chat?mode=option&theme=lucky_draw");
+            return;
+        }
+
+        // 3. 사다리타기 관련
+        if (text.includes("사다리타기")) {
+            router.push("/chat?mode=option&theme=random");
+            return;
+        }
+
+        // 4. 차량배차 관련
+        if (text.includes("차량배차") || text.includes("배차")) {
+            router.push("/chat?mode=option&theme=car_dispatch");
+            return;
+        }
+
+        // 기본은 mode=converse로 라우팅
         router.push(`/chat?mode=converse&q=${encodeURIComponent(text)}`);
     };
 
@@ -75,8 +101,8 @@ function ChatContent() {
                 {/* Suggested Prompts (Bubble Buttons) */}
                 <div className="flex flex-col items-end gap-2 w-full">
                     {SUGGESTED_PROMPTS.map((prompt, index) => (
-                        <Link key={index} href={prompt.href}>
-                            <UserBubble as="button" className="hover:bg-gray-200 transition-colors text-left max-w-full cursor-pointer">
+                        <Link key={index} href={prompt.href} className="max-w-full">
+                            <UserBubble className="hover:bg-gray-200 transition-colors text-left max-w-full cursor-pointer">
                                 {prompt.label}
                             </UserBubble>
                         </Link>

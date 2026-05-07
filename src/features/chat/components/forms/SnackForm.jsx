@@ -1,4 +1,4 @@
-import { FormInput, FormSelect, FormTextarea } from "../FormControls";
+import { FormInput, FormSelect, FormTextarea } from "@/components/common/FormControls";
 
 export const snackConfig = {
     greeting: "탕비실 간식 추천을 도와드릴게요! 선호하는 간식 종류나 총 예산을 알려주시면 임직원들이 만족할 만한 리스트를 뽑아드릴게요.",
