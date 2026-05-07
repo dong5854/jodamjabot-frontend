@@ -34,8 +34,24 @@ export function UserProvider({ children }) {
 
   const [isAdminMode, setIsAdminMode] = useState(false);
 
-  // 앱 초기화 시 로컬 스토리지 기반으로 로그인 상태 복원
+  // 앱 초기화 시 인증 쿠키와 로컬 스토리지를 함께 보고 로그인 상태를 복원한다.
+  // 쿠키가 없거나 만료됐다면 localStorage / sessionStorage 잔존 데이터는 신뢰할 수
+  // 없으므로 비우고 비-로그인 상태로 둔다 (로그아웃 직후 또는 토큰 만료 후 유저
+  // 데이터만 남아 헤더가 잘못된 상태를 보여 주는 것을 방지).
   useEffect(() => {
+    const authed = checkIsAuthenticated();
+    if (!authed) {
+      try {
+        localStorage.removeItem("user");
+        localStorage.removeItem("accessToken");
+        sessionStorage.removeItem("jodami_user");
+      } catch {
+        // storage 접근 실패는 무시 (private mode 등)
+      }
+      setUser(null);
+      setIsLoading(false);
+      return;
+    }
 
     const storedUser = localStorage.getItem("user") || sessionStorage.getItem("jodami_user");
     if (storedUser) {
@@ -49,7 +65,7 @@ export function UserProvider({ children }) {
       } catch {
         setUser(null);
       }
-    } else if (checkIsAuthenticated()) {
+    } else {
       // 쿠키는 있지만 스토리지가 없는 경우
       setUser({ userId: null, userRole: null });
     }
