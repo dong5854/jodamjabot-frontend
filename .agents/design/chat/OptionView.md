@@ -32,6 +32,14 @@
 - `THEME_REGISTRY` 패턴을 사용하여 `theme` 파라미터가 'restaurant'면 `RestaurantForm`, 'snack'이면 `SnackForm`을 렌더링해줘.
 - 예시로 `RestaurantForm`에는 `FormStepper`로 인원수를, `FormSelect`로 '메뉴 종류(한식, 양식 등)'를 선택하게 하고 제일 밑에 `FormTextarea`로 추가 요청사항을 적게 구성해줘.
 
+### 5-1. 임베드(embed) 테마
+- 테마가 `cafe_vote` 처럼 다단계 위저드(자체 단계 관리)와 자체 사이드이펙트(자동생성 → 메뉴 추가/삭제 → 투표 생성) 가 필요한 경우, 표준 폼 시그니처 `(formData, onChange, isLoading)` 대신 임베드 컴포넌트 시그니처 `(onMessage)` 로 갈아끼운다.
+- THEME_REGISTRY 항목에 `embed: true` 플래그를 둔다. `OptionView` 는 이 플래그를 보고:
+  - `useOptionForm` 호출과 FAB 전송 버튼을 모두 우회한다 (임베드 컴포넌트가 자체적으로 액션을 가지므로).
+  - 메시지 상태는 `OptionView` 내부 `useState` 로 보유하고, 임베드 컴포넌트는 `onMessage(role, content)` 콜백으로 단계 전이/완료 시점에 채팅 메시지를 추가한다.
+  - 폼 영역의 `max-h` 제약을 `60vh` 로 완화해 위저드 콘텐츠가 충분히 보이도록 한다.
+- 첫 인사말은 `THEME_REGISTRY[theme].greeting` 으로 동일하게 주입한다 (표준 패턴과 일관).
+
 ## 6. 데이터 제출 및 말풍선 연동
 - 전송 버튼(FAB)을 누르면, 폼에 입력/선택한 데이터들을 예쁘게 요약해서 내 말풍선(`UserBubble`)으로 위쪽 대화창에 띄워줘. (예: `- 메뉴: 한식\n- 예산: 3만원`)
 - 전송 후에는 봇의 3색 바운스 로딩 인디케이터를 1.5초 정도 띄우고, 그 뒤에 분석 결과 응답을 띄워줘.

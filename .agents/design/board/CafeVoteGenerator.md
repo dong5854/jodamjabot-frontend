@@ -42,10 +42,12 @@
 - 백엔드 `auto-generate` 엔드포인트는 `get_current_user`만 요구하므로 프론트의 가드는 UX 차원의 제어이며, 실제 권한 분기는 백엔드 응답을 기준으로 처리합니다.
 
 ## 진입 동선 (Entry Point)
-- `/board` 페이지 상단 좌측의 `BoardCreateActions` 컴포넌트가 진입 버튼을 노출합니다.
-  - 위치 선정 사유: 카페 메뉴 투표는 본질적으로 "게시판에 새 투표를 만든다"의 자동화 변형이므로, 게시판 안에서 시작하는 동선이 가장 자연스럽습니다. Header 전역 네비는 일상적이지 않은 작업에 비해 슬롯 비용이 크고, `/chat`은 컨텍스트가 다르며, `/admin`은 시스템 관리 영역이라 부적합합니다.
-- 권한이 없는 사용자에게는 버튼 자체를 숨겨 시각적 잡음을 제거합니다. 페이지 가드는 별도로 동작하여 주소를 직접 입력해도 안전하게 차단됩니다.
-- 향후 공지 자동 생성 등 자동화 도구가 늘면 같은 컴포넌트 안에서 드롭다운으로 확장합니다 (현재는 YAGNI에 따라 단일 버튼).
+- 챗봇(`/chat`)의 추천 프롬프트 `#카페 메뉴 투표받아줘` 또는 자유 입력 키워드(예: "카페 메뉴 투표 만들어줘")로 진입합니다.
+- 클릭 시 `/chat?mode=option&theme=cafe_vote` 로 이동하며, `OptionView` 의 embed 모드(`THEME_REGISTRY.cafe_vote.embed=true`) 가 `CafeVoteEmbed` 컴포넌트를 폼 영역에 마운트합니다.
+- `CafeVoteEmbed` 는 내부적으로 `useGenerateCafeVote` 훅과 `CafeVoteGenerator` 의 헬퍼 컴포넌트(`CafeInputCard`/`PreviewSection`/`SuccessCard`) 를 그대로 재사용해 3-step 위저드를 채팅창 안에서 노출합니다.
+- 단계 전이(input→preview, preview→done) 시점에 `onMessage("assistant", ...)` 콜백으로 채팅 메시지를 추가해 흐름을 시각적으로 안내합니다.
+- 권한 가드(`CULTURE_MANAGER` / `ADMIN`)는 `CafeVoteEmbed` 자체가 수행합니다. 권한이 없으면 안내 메시지만 노출되고 폼은 비활성.
+- 별도 페이지(`/board/cafe/generate`) 와 `BoardCreateActions` 진입 버튼은 제거되었습니다 (단일 진입점 원칙).
 
 ## 참여자 제한 (Participant Whitelist)
 - 백엔드 `Vote` 모델에는 참여자 화이트리스트 필드가 없습니다 (`creator_id`, `is_anonymous`, `allow_add_option`, `allow_multiple_choice`, `category` 만 존재). 따라서 이 기능은 현재 **MOCK_MODE 전용 메타데이터** 로 동작합니다.

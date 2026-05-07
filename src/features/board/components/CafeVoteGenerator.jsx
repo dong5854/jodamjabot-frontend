@@ -97,7 +97,7 @@ export function CafeVoteGenerator({ className }) {
   );
 }
 
-function Hero({ step }) {
+export function Hero({ step }) {
   const subtitle = useMemo(() => {
     if (step === "input") return "매장 이름만 입력하면 메뉴를 자동으로 채워 투표 후보로 만들어 드립니다.";
     if (step === "preview") return "생성된 메뉴를 확인하고 투표 옵션을 설정하세요.";
@@ -120,7 +120,7 @@ function Hero({ step }) {
   );
 }
 
-function Stepper({ step }) {
+export function Stepper({ step }) {
   const steps = [
     { id: "input", label: "1. 매장 입력" },
     { id: "preview", label: "2. 메뉴/투표" },
@@ -151,7 +151,7 @@ function Stepper({ step }) {
   );
 }
 
-function CafeInputCard({ isLoading, onSubmit }) {
+export function CafeInputCard({ isLoading, onSubmit }) {
   const [name, setName] = useState("");
 
   const handleSubmit = (e) => {
@@ -212,7 +212,7 @@ function CafeInputCard({ isLoading, onSubmit }) {
   );
 }
 
-function PreviewSection({ cafe, eligibleUsers, isCreatingVote, onCreateVote, onAddMenuItem, onDeleteMenuItem, onReset }) {
+export function PreviewSection({ cafe, eligibleUsers, isCreatingVote, onCreateVote, onAddMenuItem, onDeleteMenuItem, onReset }) {
   const categoryOptions = useMemo(() => {
     const set = new Set(
       cafe.menu_items.map((m) => m.category).filter((c) => !!c)
@@ -654,7 +654,7 @@ function EmptyMenu() {
   );
 }
 
-function SuccessCard({ vote, cafe, onReset }) {
+export function SuccessCard({ vote, cafe, onReset }) {
   return (
     <Card className="border border-brand-green/30 shadow-sm bg-gradient-to-br from-white to-green-50/40">
       <CardContent className="pt-6 pb-6">
