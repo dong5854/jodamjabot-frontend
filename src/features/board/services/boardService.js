@@ -1,154 +1,213 @@
 /**
- * 게시판 관련 API 통신을 담당하는 서비스 레이어입니다.
- * 현재는 Mock 데이터를 반환하며, 추후 실제 백엔드 연동 시 fetch/axios 로직으로 교체할 수 있습니다.
+ * 게시판(board) 통합 listing API 서비스 레이어.
+ *
+ * 백엔드 `GET /api/v1/board/posts` 엔드포인트(ADR-0006) 를 호출하여 vote/event
+ * 항목을 한 번에 받고, BoardView 가 기대하는 post 형태로 어댑터 매핑한다.
+ * mock 데이터는 사용하지 않는다 — 백엔드 listing API 가 단일 진실 공급원.
  */
 
-import { apiClient } from '@/lib/apiClient';
-import { userService } from '@/services/api/userService';
-import { MOCK_MODE } from '@/config/mockConfig';
-import { MOCK_BOARD_DATA, MOCK_DELAY } from './mock/mockBoardData';
+import { apiClient } from "@/lib/apiClient";
+
+const DEFAULT_LIMIT = 20;
+
+/**
+ * BoardItem(백엔드) → BoardView post(프론트엔드) 어댑터.
+ * @param {{
+ *   type: "vote" | "notice" | "event",
+ *   id: number,
+ *   title: string,
+ *   created_at: string,
+ *   creator_id: number | null,
+ *   summary: string | null,
+ *   is_active: boolean,
+ *   payload: Record<string, unknown>,
+ * }} item
+ * @returns {object} BoardView 의 NoticeForm/VoteForm 가 기대하는 post 객체.
+ */
+function adaptBoardItem(item) {
+  const base = {
+    id: item.id,
+    type: item.type,
+    title: item.title,
+    createdAt: item.created_at,
+    creatorId: item.creator_id ?? null,
+    isActive: item.is_active,
+    author: item.summary || "조직문화팀",
+    content: "",
+  };
+
+  if (item.type === "vote") {
+    const options = Array.isArray(item.payload?.options)
+      ? item.payload.options.map((o) => ({
+          id: o.id,
+          label: o.title ?? "",
+          votes: o.vote_count ?? 0,
+        }))
+      : [];
+    return {
+      ...base,
+      options,
+      category: item.payload?.category ?? null,
+      allowAddOption: !!item.payload?.allow_add_option,
+      allowMultipleChoice: !!item.payload?.allow_multiple_choice,
+    };
+  }
+
+  if (item.type === "notice") {
+    const summaryFromPayload =
+      item.payload?.polite_content ??
+      item.payload?.cheerful_content ??
+      item.payload?.funny_content ??
+      "";
+    return { ...base, content: summaryFromPayload };
+  }
+
+  if (item.type === "event") {
+    return { ...base, content: item.payload?.event_name ?? "" };
+  }
+
+  return base;
+}
 
 export const boardService = {
-    /**
-     * 게시글 목록을 가져옵니다.
-     * 실제 백엔드의 투표 API와 연동하여 가져옵니다.
-     */
-    async getPosts() {
-        if (MOCK_MODE) {
-            await new Promise(resolve => setTimeout(resolve, MOCK_DELAY));
-            return MOCK_BOARD_DATA.filter(post => post.isActive);
-        }
-
-        try {
-            const res = await apiClient.get('/api/v1/votes/');
-            if (!res.ok) {
-                console.error("게시글 로드 실패:", await res.text());
-                return [];
-            }
-            const json = await res.json();
-            const votes = json.data || [];
-            
-            return votes.map(v => {
-                const isCarDispatch = v.category === "car_dispatch";
-                return {
-                    id: v.id,
-                    type: "vote",
-                    title: v.title,
-                    content: v.extra_data?.description || (isCarDispatch ? "차량배차 매칭을 시작할게요! 역할을 선택해주세요." : "투표를 진행해주세요."),
-                    options: v.options.map(opt => ({
-                        id: opt.id,
-                        label: opt.title,
-                        votes: opt.vote_count,
-                        voterIds: opt.voter_ids || []
-                    })),
-                    author: v.creator_name || "시스템",
-                    creatorId: v.creator_id,
-                    category: v.category,
-                    status: v.status,
-                    createdAt: v.end_date, 
-                    isActive: v.status !== "Expired" && v.status !== "Expire" && new Date(v.end_date) > new Date()
-                };
-            }).filter(post => post.isActive);
-        } catch (e) {
-            console.error("게시글 API 연동 오류:", e);
-            return [];
-        }
-    },
-
-    /**
-     * 투표를 진행합니다.
-     * @param {number} postId 게시글 ID (vote_id)
-     * @param {number} optionId 선택한 옵션 ID
-     */
-    async submitVote(postId, optionId) {
-        try {
-            const user = await userService.fetchUserInfo();
-            const res = await apiClient.post(`/api/v1/votes/${postId}/cast`, {
-                voter_id: String(user.id),
-                option_ids: [parseInt(optionId, 10)]
-            });
-            if (!res.ok) {
-                console.error("투표 실패:", await res.text());
-                return { success: false };
-            }
-            return { success: true };
-        } catch (e) {
-            console.error("투표 에러:", e);
-            return { success: false };
-        }
-    },
-
-    /**
-     * 차량배차 설정을 진행합니다.
-     */
-    async setupCarDispatch(formData) {
-        try {
-            const user = await userService.fetchUserInfo();
-            const res = await apiClient.post(`/api/v1/car-dispatch/setup`, {
-                group_name: formData.group_name,
-                creator_id: user.id,
-                participant_ids: formData.participant_ids?.length > 0 ? formData.participant_ids : undefined
-            });
-            if (!res.ok) {
-                const text = await res.text();
-                return { success: false, error: text };
-            }
-            const json = await res.json();
-            // setup도 BaseResponse 없이 응답하므로 json 직접 반환
-            return { success: true, data: json };
-        } catch (e) {
-            console.error("배차 셋업 에러:", e);
-            return { success: false, error: e.message };
-        }
-    },
-
-    /**
-     * 게시글을 삭제합니다. (어드민)
-     * @param {number} postId 
-     */
-    async deletePost(postId) {
-        // 백엔드에 게시글(투표) 삭제 API가 아직 없으므로 성공 처리
-        return { success: true };
-    },
-
-    /**
-     * 투표를 강제 종료합니다. (어드민 / 생성자)
-     * @param {number} postId 
-     */
-    async closeVote(postId) {
-        try {
-            const res = await apiClient.patch(`/api/v1/votes/${postId}/close`);
-            if (!res.ok) {
-                console.error("투표 종료 실패:", await res.text());
-                return { success: false };
-            }
-            return { success: true };
-        } catch (e) {
-            console.error("투표 종료 에러:", e);
-            return { success: false };
-        }
-    },
-
-    /**
-     * 차량배차를 실행합니다.
-     * @param {number} postId (vote_id)
-     */
-    async playCarDispatch(postId) {
-        try {
-            const res = await apiClient.post(`/api/v1/car-dispatch/play`, {
-                vote_id: postId
-            });
-            if (!res.ok) {
-                const text = await res.text();
-                console.error("배차 실패:", text);
-                return { success: false, error: text };
-            }
-            const json = await res.json();
-            // 백엔드가 BaseResponse로 감싸지 않고 바로 CarDispatchResponse를 반환하므로 json을 직접 반환
-            return { success: true, data: json };
-        } catch (e) {
-            console.error("배차 에러:", e);
-            return { success: false, error: e.message };
-        }
+  /**
+   * 통합 게시글 목록을 조회합니다.
+   * @param {{ limit?: number, offset?: number }} [params]
+   * @returns {Promise<Array<object>>} BoardView post 객체 배열.
+   */
+  async getPosts({ limit = DEFAULT_LIMIT, offset = 0 } = {}) {
+    const url = `/api/v1/board/posts?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
+    const res = await apiClient.get(url);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || `게시글 목록 조회 실패 (HTTP ${res.status})`);
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
     }
+    const json = await res.json();
+    const items = json?.data?.items ?? [];
+    return items.map(adaptBoardItem);
+  },
+
+  /**
+   * 게시글의 투표를 제출합니다.
+   * 백엔드는 vote 도메인의 submit 엔드포인트를 사용한다.
+   * @param {number|string} postId 투표 ID.
+   * @param {number} optionId 선택한 옵션 ID.
+   * @param {string|number} userId 투표자 식별자 (username 또는 user.id).
+   * @returns {Promise<object>}
+   */
+  async submitVote(postId, optionId, userId) {
+    const res = await apiClient.post(`/api/v1/votes/${postId}/submit`, {
+      option_id: optionId,
+      user_id: userId,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "투표 제출에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    return await res.json();
+  },
+
+  /**
+   * 투표에 새 항목을 추가합니다 (allow_add_option=true 일 때만 호출 가능).
+   * 갱신된 옵션 목록을 BoardView 가 기대하는 형태로 매핑해 반환한다.
+   * @param {number|string} postId 투표 ID.
+   * @param {{ adderId: number|string, title: string }} args
+   * @returns {Promise<{ id:number, label:string, votes:number }[]>}
+   */
+  async addVoteOption(postId, { adderId, title }) {
+    const res = await apiClient.post(`/api/v1/votes/${postId}/options`, {
+      adder_id: adderId,
+      title,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "항목 추가에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    const json = await res.json();
+    const options = Array.isArray(json?.data?.options) ? json.data.options : [];
+    return options.map((o) => ({
+      id: o.id,
+      label: o.title ?? "",
+      votes: o.vote_count ?? 0,
+    }));
+  },
+
+  /**
+   * 게시글을 삭제합니다.
+   * 백엔드 통합 삭제 API 가 도입되기 전까지는 명시적으로 미지원 에러를 던집니다.
+   * @param {number|string} _postId
+   * @returns {Promise<never>}
+   */
+  async deletePost(_postId) {
+    throw new Error("게시글 삭제 API 는 아직 백엔드에 구현되어 있지 않습니다.");
+  },
+
+  /**
+   * 투표를 강제 종료합니다 (백엔드 라우트는 POST).
+   * @param {number|string} postId
+   * @returns {Promise<object>}
+   */
+  async closeVote(postId) {
+    const res = await apiClient.post(`/api/v1/votes/${postId}/close`);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "투표 종료에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    return await res.json();
+  },
+
+  /**
+   * 차량배차 셋업 (역할 투표 생성).
+   * 백엔드는 BaseResponse 로 감싸지 않고 raw payload 를 반환한다.
+   * @param {{ group_name: string, creator_id: number, participant_ids?: number[] }} formData
+   * @returns {Promise<object>} CarDispatchSetupResponse
+   */
+  async setupCarDispatch(formData) {
+    const res = await apiClient.post("/api/v1/car-dispatch/setup", {
+      group_name: formData.group_name,
+      creator_id: formData.creator_id,
+      participant_ids:
+        formData.participant_ids?.length > 0 ? formData.participant_ids : undefined,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "배차 셋업에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    return await res.json();
+  },
+
+  /**
+   * 차량배차 매칭 실행.
+   * 백엔드는 BaseResponse 로 감싸지 않고 raw CarDispatchResponse 를 반환한다.
+   * @param {number|string} postId vote_id
+   * @returns {Promise<object>} 배차 결과 데이터
+   */
+  async playCarDispatch(postId) {
+    const res = await apiClient.post("/api/v1/car-dispatch/play", {
+      vote_id: postId,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "차량 배차에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    return await res.json();
+  },
 };

@@ -13,6 +13,14 @@ module.exports = {
           yellow: "#edde0cff",
         },
       },
+      keyframes: {
+        shimmer: {
+          "100%": { transform: "translateX(100%)" },
+        },
+      },
+      animation: {
+        shimmer: "shimmer 1.6s linear infinite",
+      },
     },
   },
   plugins: [require("tailwindcss-animate")],

@@ -25,6 +25,7 @@ const SUGGESTED_PROMPTS = [
     { label: "#파트원들로 사다리타기 만들어줘", href: "/chat?mode=option&theme=random" },
     { label: "#우리 그룹으로 제비뽑기 해줘", href: "/chat?mode=option&theme=lucky_draw" },
     { label: "#워크샵 차량배차 해줘", href: "/chat?mode=option&theme=car_dispatch" },
+    { label: "#카페 메뉴 투표받아줘", href: "/chat?mode=option&theme=cafe_vote" },
 ];
 
 function ChatContent() {
@@ -55,6 +56,12 @@ function ChatContent() {
         // 4. 차량배차 관련
         if (text.includes("차량배차") || text.includes("배차")) {
             router.push("/chat?mode=option&theme=car_dispatch");
+            return;
+        }
+
+        // 5. 카페 메뉴 투표 관련 — "카페" + ("메뉴" 또는 "투표") 동시 매칭
+        if (text.includes("카페") && (text.includes("메뉴") || text.includes("투표"))) {
+            router.push("/chat?mode=option&theme=cafe_vote");
             return;
         }
 

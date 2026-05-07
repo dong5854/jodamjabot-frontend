@@ -11,4 +11,21 @@
   </div>
   ```
 - 이 구조를 통해 개별 카드 내부의 내용물이 달라져도 시각적으로 통일된 보드 피드의 룩앤필을 유지할 수 있습니다.
-- **데이터 흐름**: 전체 피드 데이터를 한 번에 Fetch하여(Mock 또는 Real API), 데이터의 타입(`post.type === "notice" | "vote"`)에 따라 알맞은 폼 컴포넌트를 매핑합니다.
+
+## 데이터 흐름 (백엔드 통합 listing 기반)
+- 데이터 소스: 백엔드 `GET /api/v1/board/posts` (ADR-0006). 더 이상 mock 데이터를 사용하지 않습니다 (`mockBoardData.js` 제거됨).
+- `boardService.getPosts({ limit, offset })` 가 단일 API 호출로 vote/event 항목을 한 번에 받아오며, 응답을 `adaptBoardItem` 어댑터로 BoardView 의 post 형태로 매핑합니다.
+- 응답 항목은 `type` discriminator(`"vote" | "notice" | "event"`) 로 구분되며, BoardView 가 type 별로 분기 렌더링합니다.
+  - `notice` → `NoticeForm`
+  - `vote` → `Link href="/vote/{id}"` 로 감싼 `VoteForm` (카드 클릭 시 투표 상세 진입)
+  - `event` → 간단 카드(타이틀 + 본문). 향후 EventCard 로 확장 가능
+- 로딩(스켈레톤), 빈 상태("게시물이 없습니다"), 에러(빨간 박스) 모두 명시적으로 분기합니다.
+
+## 액션
+- `submitVote(postId, optionId)` → 백엔드 `POST /api/v1/votes/{vote_id}/submit`
+- `closeVote(postId)` → 백엔드 `POST /api/v1/votes/{vote_id}/close`
+- `deletePost(postId)` → 백엔드 통합 삭제 API 가 없어 명시적 미지원 에러를 던지고 사용자에게 alert. 백엔드 추가 후 endpoint 만 교체하면 됩니다.
+
+## 한계 / 후속 과제
+- Notice 도메인 통합은 ADR-0006 v1 범위 외라 BoardView 에는 노출되지 않음. 백엔드가 listing 에 notice 를 합치면 자동 노출.
+- 페이지네이션(다음 페이지 로딩) 은 v1 에서 단일 페이지(20개)만 호출. 무한 스크롤/페이지네이터는 후속 작업.

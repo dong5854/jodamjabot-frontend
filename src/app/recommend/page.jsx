@@ -181,9 +181,9 @@ export default function RecommendPage() {
       });
 
       if (!res.ok) throw new Error("투표 생성에 실패했습니다.");
-      
-      const data = await res.json();
-      router.push(`/vote/${data.data.vote_id}`);
+
+      await res.json();
+      router.push("/board");
     } catch (err) {
       setError(err.message);
     } finally {
