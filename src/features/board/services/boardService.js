@@ -1,62 +1,133 @@
 /**
- * 게시판 관련 API 통신을 담당하는 서비스 레이어입니다.
- * 현재는 Mock 데이터를 반환하며, 추후 실제 백엔드 연동 시 fetch/axios 로직으로 교체할 수 있습니다.
+ * 게시판(board) 통합 listing API 서비스 레이어.
+ *
+ * 백엔드 `GET /api/v1/board/posts` 엔드포인트(ADR-0006) 를 호출하여 vote/event
+ * 항목을 한 번에 받고, BoardView 가 기대하는 post 형태로 어댑터 매핑한다.
+ * mock 데이터는 사용하지 않는다 — 백엔드 listing API 가 단일 진실 공급원.
  */
 
-import { MOCK_DELAY, MOCK_BOARD_DATA } from './mock/mockBoardData';
+import { apiClient } from "@/lib/apiClient";
+
+const DEFAULT_LIMIT = 20;
+
+/**
+ * BoardItem(백엔드) → BoardView post(프론트엔드) 어댑터.
+ * @param {{
+ *   type: "vote" | "notice" | "event",
+ *   id: number,
+ *   title: string,
+ *   created_at: string,
+ *   creator_id: number | null,
+ *   summary: string | null,
+ *   is_active: boolean,
+ *   payload: Record<string, unknown>,
+ * }} item
+ * @returns {object} BoardView 의 NoticeForm/VoteForm 가 기대하는 post 객체.
+ */
+function adaptBoardItem(item) {
+  const base = {
+    id: item.id,
+    type: item.type,
+    title: item.title,
+    createdAt: item.created_at,
+    isActive: item.is_active,
+    author: item.summary || "조직문화팀",
+    content: "",
+  };
+
+  if (item.type === "vote") {
+    const options = Array.isArray(item.payload?.options)
+      ? item.payload.options.map((o) => ({
+          id: o.id,
+          label: o.title ?? o.text ?? "",
+          votes: o.vote_count ?? 0,
+        }))
+      : [];
+    return { ...base, options };
+  }
+
+  if (item.type === "notice") {
+    const summaryFromPayload =
+      item.payload?.polite_content ??
+      item.payload?.cheerful_content ??
+      item.payload?.funny_content ??
+      "";
+    return { ...base, content: summaryFromPayload };
+  }
+
+  if (item.type === "event") {
+    return { ...base, content: item.payload?.event_name ?? "" };
+  }
+
+  return base;
+}
 
 export const boardService = {
-    /**
-     * 게시글 목록을 가져옵니다.
-     */
-    async getPosts() {
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                // TODO: 실제 API 호출 로직으로 교체
-                // const res = await apiClient.get('/api/v1/board/posts');
-                // return res.json();
-                resolve([...MOCK_BOARD_DATA]);
-            }, MOCK_DELAY);
-        });
-    },
-
-    /**
-     * 투표를 진행합니다.
-     * @param {number} postId 게시글 ID
-     * @param {number} optionId 선택한 옵션 ID
-     */
-    async submitVote(postId, optionId) {
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                // TODO: POST /api/v1/board/posts/{postId}/vote
-                resolve({ success: true });
-            }, 300);
-        });
-    },
-
-    /**
-     * 게시글을 삭제합니다. (어드민)
-     * @param {number} postId 
-     */
-    async deletePost(postId) {
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                // TODO: DELETE /api/v1/board/posts/{postId}
-                resolve({ success: true });
-            }, 300);
-        });
-    },
-
-    /**
-     * 투표를 강제 종료합니다. (어드민)
-     * @param {number} postId 
-     */
-    async closeVote(postId) {
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                // TODO: PATCH /api/v1/board/posts/{postId}/close
-                resolve({ success: true });
-            }, 300);
-        });
+  /**
+   * 통합 게시글 목록을 조회합니다.
+   * @param {{ limit?: number, offset?: number }} [params]
+   * @returns {Promise<Array<object>>} BoardView post 객체 배열.
+   */
+  async getPosts({ limit = DEFAULT_LIMIT, offset = 0 } = {}) {
+    const url = `/api/v1/board/posts?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
+    const res = await apiClient.get(url);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || `게시글 목록 조회 실패 (HTTP ${res.status})`);
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
     }
+    const json = await res.json();
+    const items = json?.data?.items ?? [];
+    return items.map(adaptBoardItem);
+  },
+
+  /**
+   * 게시글의 투표를 제출합니다.
+   * 백엔드는 vote 도메인의 submit 엔드포인트를 사용한다.
+   * @param {number|string} postId 투표 ID.
+   * @param {number} optionId 선택한 옵션 ID.
+   * @returns {Promise<object>}
+   */
+  async submitVote(postId, optionId) {
+    const res = await apiClient.post(`/api/v1/votes/${postId}/submit`, {
+      option_id: optionId,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "투표 제출에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    return await res.json();
+  },
+
+  /**
+   * 게시글을 삭제합니다.
+   * 백엔드 통합 삭제 API 가 도입되기 전까지는 명시적으로 미지원 에러를 던집니다.
+   * @param {number|string} _postId
+   * @returns {Promise<never>}
+   */
+  async deletePost(_postId) {
+    throw new Error("게시글 삭제 API 는 아직 백엔드에 구현되어 있지 않습니다.");
+  },
+
+  /**
+   * 투표를 강제 종료합니다.
+   * @param {number|string} postId
+   * @returns {Promise<object>}
+   */
+  async closeVote(postId) {
+    const res = await apiClient.post(`/api/v1/votes/${postId}/close`);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "투표 종료에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    return await res.json();
+  },
 };
