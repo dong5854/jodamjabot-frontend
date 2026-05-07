@@ -5,11 +5,17 @@ import { useUser } from "@/context/UserContext";
 import { NoticeForm } from "./NoticeForm";
 import { VoteForm } from "./VoteForm";
 import { boardService } from "@/features/board/services/boardService";
+import { useSummary } from "@/features/board/hooks/useSummary";
+import { useRouter } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
+import { Megaphone } from "lucide-react";
 
 export function BoardView() {
     const { isAdminMode } = useUser();
+    const router = useRouter();
     const [posts, setPosts] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const { events: completedEvents, fetchCompletedEvents } = useSummary();
 
     useEffect(() => {
         let isMounted = true;
@@ -24,8 +30,13 @@ export function BoardView() {
             }
         }
         fetchPosts();
+        
+        if (isAdminMode) {
+            fetchCompletedEvents();
+        }
+        
         return () => { isMounted = false; };
-    }, []);
+    }, [isAdminMode, fetchCompletedEvents]);
 
     // 글 삭제 액션
     const handleDelete = async (id) => {
@@ -56,6 +67,28 @@ export function BoardView() {
 
     return (
         <div className="space-y-6">
+            {isAdminMode && (
+                <Card 
+                    className="cursor-pointer hover:shadow-md transition-shadow bg-gradient-to-br from-brand-green/10 to-brand-yellow/10 border border-brand-green/20"
+                    onClick={() => router.push('/admin/notices')}
+                >
+                    <CardContent className="flex items-center justify-between p-6 h-auto py-5">
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 bg-white rounded-full shadow-sm">
+                                <Megaphone className="w-6 h-6 text-brand-green" />
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-bold text-gray-900">[공지] 건수</h3>
+                                <p className="text-sm text-gray-500">완료된 행사의 AI 공지를 확인/생성하세요.</p>
+                            </div>
+                        </div>
+                        <div className="text-3xl font-bold text-brand-green pr-2">
+                            {completedEvents.length}건
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
             {posts.map(post => {
                 if (post.type !== "notice" && post.type !== "vote") return null;
 

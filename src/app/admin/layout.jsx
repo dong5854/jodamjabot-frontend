@@ -12,7 +12,7 @@ export default function AdminLayout({ children }) {
     if (!isLoading) {
       if (!isAuthenticated) {
         router.push("/login?redirect=/admin");
-      } else if (userRole !== "ADMIN") {
+      } else if (userRole !== "ADMIN" && userRole !== "CULTURE_MANAGER" && userRole !== "CHANGE_MANAGER") {
         alert("접근 권한이 없습니다. 관리자만 접근 가능합니다.");
         router.push("/chat");
       }
@@ -28,7 +28,7 @@ export default function AdminLayout({ children }) {
   }
 
   // 로딩이 끝났고 권한이 있는 경우에만 렌더링
-  if (!isAuthenticated || userRole !== "ADMIN") {
+  if (!isAuthenticated || (userRole !== "ADMIN" && userRole !== "CULTURE_MANAGER" && userRole !== "CHANGE_MANAGER")) {
     return null;
   }
 

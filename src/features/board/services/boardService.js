@@ -5,6 +5,8 @@
 
 import { apiClient } from '@/lib/apiClient';
 import { userService } from '@/services/api/userService';
+import { MOCK_MODE } from '@/config/mockConfig';
+import { MOCK_BOARD_DATA, MOCK_DELAY } from './mock/mockBoardData';
 
 export const boardService = {
     /**
@@ -12,6 +14,11 @@ export const boardService = {
      * 실제 백엔드의 투표 API와 연동하여 가져옵니다.
      */
     async getPosts() {
+        if (MOCK_MODE) {
+            await new Promise(resolve => setTimeout(resolve, MOCK_DELAY));
+            return MOCK_BOARD_DATA.filter(post => post.isActive);
+        }
+
         try {
             const res = await apiClient.get('/api/v1/votes/');
             if (!res.ok) {
