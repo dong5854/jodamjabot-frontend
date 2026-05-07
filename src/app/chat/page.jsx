@@ -25,6 +25,7 @@ const SUGGESTED_PROMPTS = [
     { label: "#파트원들로 사다리타기 만들어줘", href: "/chat?mode=option&theme=random" },
     { label: "#우리 그룹으로 제비뽑기 해줘", href: "/chat?mode=option&theme=lucky_draw" },
     { label: "#워크샵 차량배차 해줘", href: "/chat?mode=option&theme=car_dispatch" },
+    { label: "#회식 메뉴 추천해줘", href: "/menu-recommend" },
     { label: "#카페 메뉴 투표받아줘", href: "/chat?mode=option&theme=cafe_vote" },
 ];
 
