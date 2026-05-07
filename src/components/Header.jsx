@@ -8,23 +8,22 @@ import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 
 export function Header() {
-    const { isAuthenticated, userRole, isAdminMode, toggleAdminMode, logout } = useUser();
-    // 서버/클라 첫 렌더는 아무것도 그리지 않는다.
-    // - 브라우저 확장(비밀번호 매니저, 번역기 등)이 hydration 전에 <header> 내부에
-    //   <div> 를 주입해 "Did not expect server HTML to contain a <div> in <div>" 경고를
-    //   유발하는 경로를 원천 차단한다 (서버 HTML 에 <header> 자체가 없으면 주입 대상이 없다).
-    // - mounted 단일 게이트로 판단해 context 상태 변화 타이밍에 의한 hydration mismatch 도 피한다.
-    // 상단 공간은 layout.jsx 의 `pt-12` 로 예약되어 있어 layout shift 가 발생하지 않는다.
+    const { isAuthenticated, userRole, logout } = useUser();
+    // 정적 영역(로고 + Board 링크)은 SSR 에서 바로 렌더링한다. 인증 상태에
+    // 의존하는 우측 액션(Admin/로그인/로그아웃) 만 ``mounted`` 게이트로 둬서
+    // hydration 직후에 채워 넣는다. SSR/CSR 첫 렌더 트리가 동일하므로
+    // hydration mismatch 가 발생하지 않는다.
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
         setMounted(true);
     }, []);
 
-    if (!mounted) return null;
-
     return (
-        <header className="w-full h-12 flex items-center justify-between px-4 sm:px-6 bg-white/80 backdrop-blur-md border-b border-gray-100 shadow-sm fixed top-0 z-50">
+        <header
+            suppressHydrationWarning
+            className="w-full h-12 flex items-center justify-between px-4 sm:px-6 bg-white/80 backdrop-blur-md border-b border-gray-100 shadow-sm fixed top-0 z-50"
+        >
             {/* 좌측 로고 */}
             <div className="flex items-center">
                 <Link
@@ -34,8 +33,6 @@ export function Header() {
                     JODAMI
                 </Link>
             </div>
-
-
 
             {/* 우측 네비게이션 및 액션 */}
             <div className="flex items-center gap-2">
@@ -51,7 +48,7 @@ export function Header() {
                     <span className="hidden sm:inline">Board</span>
                 </Link>
 
-                {isAuthenticated && userRole === "ADMIN" && (
+                {mounted && isAuthenticated && userRole === "ADMIN" && (
                     <Link
                         href="/admin"
                         className={cn(
@@ -66,7 +63,7 @@ export function Header() {
 
                 <div className="w-[1px] h-4 bg-gray-200 mx-1" />
 
-                {isAuthenticated ? (
+                {mounted && isAuthenticated && (
                     <Button
                         variant="outline"
                         size="sm"
@@ -76,7 +73,8 @@ export function Header() {
                         <LogOut className="w-4 h-4 mr-1.5" />
                         <span className="hidden sm:inline">로그아웃</span>
                     </Button>
-                ) : (
+                )}
+                {mounted && !isAuthenticated && (
                     <Link
                         href="/login"
                         className={cn(
