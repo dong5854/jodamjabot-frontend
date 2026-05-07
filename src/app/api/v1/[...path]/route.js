@@ -59,7 +59,9 @@ async function proxyRequest(request, { params }) {
       console.error(`[Proxy] 401 Unauthorized from backend for ${backendUrl}`);
     }
 
-    // 캐싱 방지 헤더 강제 주입
+    // mutation 직후 stale data 가 표시되지 않도록 모든 응답을 no-store 로 둔다.
+    // (이전에는 board/posts 등에 짧은 stale 캐시를 허용했으나, 새로 만든
+    // 투표가 board 에 즉시 반영되지 않는 부작용이 있어 일괄 차단한다.)
     responseHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     responseHeaders.set("Pragma", "no-cache");
     responseHeaders.set("Expires", "0");

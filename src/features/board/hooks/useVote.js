@@ -145,6 +145,35 @@ export function useVote(initialVoteData) {
     setSelectedOption(null);
   }, []);
 
+  /**
+   * 항목 추가 처리 (allow_add_option=true 일 때만 노출)
+   * @param {string} title
+   * @returns {Promise<{ ok: boolean, message?: string }>}
+   */
+  const handleAddOption = useCallback(async (title) => {
+    if (!isAuthenticated) {
+      return { ok: false, message: "로그인이 필요한 서비스입니다." };
+    }
+    if (!voteData?.id || !title?.trim()) {
+      return { ok: false, message: "추가할 항목 이름을 입력해 주세요." };
+    }
+
+    try {
+      const adderId = Number.isFinite(Number(userId)) ? Number(userId) : 1;
+      const response = await voteService.addOption(voteData.id, {
+        adder_id: adderId,
+        title: title.trim(),
+      });
+      if (response.status === "success" && response.data) {
+        setVoteData((prev) => ({ ...prev, ...response.data }));
+        return { ok: true };
+      }
+      return { ok: false, message: response.message || "항목 추가에 실패했습니다." };
+    } catch (error) {
+      return { ok: false, message: error?.message || "항목 추가 중 오류가 발생했습니다." };
+    }
+  }, [voteData?.id, isAuthenticated, userId]);
+
   return {
     voteData,
     isVoted,
@@ -155,6 +184,7 @@ export function useVote(initialVoteData) {
     handleSubmit,
     handleRetry,
     handleAdminUpdate,
+    handleAddOption,
     refreshVoteData,
     setVoteData
   };

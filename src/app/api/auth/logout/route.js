@@ -24,8 +24,12 @@ export async function POST() {
   response.cookies.set("access_token", "", cookieOptions);
   response.cookies.set("refresh_token", "", cookieOptions);
   
-  // access_token_exp는 클라이언트에서도 읽어야 하므로 httpOnly: false
+  // access_token_exp / user_role 는 클라이언트에서도 읽어야 하므로 httpOnly: false
   response.cookies.set("access_token_exp", "", {
+    ...cookieOptions,
+    httpOnly: false,
+  });
+  response.cookies.set("user_role", "", {
     ...cookieOptions,
     httpOnly: false,
   });

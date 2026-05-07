@@ -63,7 +63,7 @@ export const eventService = {
         data: {
           event_id: eventId,
           status_code: "DATE_VOTING",
-          event_link: `/vote/${eventId}`,
+          event_link: "/board",
         },
         message: "행사 컨펌 및 투표가 자동 생성되었습니다. (Mock)",
       };

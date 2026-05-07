@@ -17,8 +17,15 @@
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const REFRESH_ENDPOINT = "/api/auth/refresh";
 const LOGIN_PATH = "/login";
-/** 만료까지 남은 시간이 이 값(초) 이하면 사전 갱신 */
-const PREEMPTIVE_REFRESH_BUFFER_SEC = 30;
+/**
+ * 만료까지 남은 시간이 이 값(초) 이하면 사전 갱신.
+ *
+ * 0 에 가깝게 두면 board listing 등 일반 GET 의 매 요청마다 사전 refresh
+ * round-trip 이 끼지 않아 첫 로드 RTT 가 개선된다. 진짜 만료(쿠키 부재 또는
+ * 음수 잔여) 인 경우는 여전히 사전 갱신되고, 그 외에는 401 응답이 발생할 때
+ * 재시도 흐름이 fallback 으로 동작한다.
+ */
+const PREEMPTIVE_REFRESH_BUFFER_SEC = 5;
 
 let isRefreshing = false;
 /** @type {Array<Function>} */
@@ -154,27 +161,11 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
     const refreshed = await refreshAccessToken();
     
     if (refreshed) {
-      // 갱신 성공 → 원래 요청 재시도
       return fetchWithAuth(url, options, true);
-    } else {
-      console.error(`[apiClient] Refresh failed for ${url}. Redirecting to login.`);
-      redirectToLogin(typeof window !== "undefined" ? window.location.pathname : undefined);
-      throw new Error("인증이 만료되었습니다. 로그인 페이지로 이동합니다.");
     }
-
-    // 갱신 성공 → 원래 요청 재시도
-    const newToken = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    console.log(`Retrying request to ${requestUrl} with new token...`);
-    
-    return fetch(requestUrl, {
-      ...options,
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        ...options.headers,
-        ...(newToken ? { "Authorization": `Bearer ${newToken}` } : {}),
-      },
-    });
+    console.error(`[apiClient] Refresh failed for ${url}. Redirecting to login.`);
+    redirectToLogin(typeof window !== "undefined" ? window.location.pathname : undefined);
+    throw new Error("인증이 만료되었습니다. 로그인 페이지로 이동합니다.");
   }
 
   // 4. 기타 에러 (500 등)는 그대로 반환하여 서비스 레이어에서 처리

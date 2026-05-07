@@ -42,6 +42,7 @@ export async function POST(request) {
       errResponse.cookies.delete("access_token");
       errResponse.cookies.delete("refresh_token");
       errResponse.cookies.delete("access_token_exp");
+      errResponse.cookies.delete("user_role");
       return errResponse;
     }
 
@@ -82,6 +83,14 @@ export async function POST(request) {
     });
 
     response.cookies.set("access_token_exp", String(accessExp), {
+      httpOnly: false,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: ACCESS_TOKEN_MAX_AGE,
+      path: "/",
+    });
+
+    response.cookies.set("user_role", String(accessPayload.role ?? ""), {
       httpOnly: false,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",

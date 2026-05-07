@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { MessageList } from "./MessageList";
 import { Send } from "lucide-react";
 import { RestaurantForm, restaurantConfig } from "./forms/RestaurantForm";
@@ -7,24 +8,34 @@ import { SnackForm, snackConfig } from "./forms/SnackForm";
 import { RandomForm, randomConfig } from "./forms/RandomForm";
 import { LuckyDrawForm, luckyDrawConfig } from "./forms/LuckyDrawForm";
 import { CarDispatchForm, carDispatchConfig } from "./forms/CarDispatchForm";
+import { CafeVoteEmbed, cafeVoteEmbedConfig } from "./forms/CafeVoteEmbed";
 import { useOptionForm } from "../hooks/useOptionForm";
 
-// 테마별 폼과 메타데이터(안내문구, 요약로직)를 매핑하는 레지스트리
+// 테마별 폼과 메타데이터(안내문구, 요약로직)를 매핑하는 레지스트리.
+// `embed: true` 인 테마는 표준 (formData, onChange, isLoading) 시그니처 대신
+// 자체 상태를 가진 임베드 컴포넌트로 폼 영역을 통째로 갈아끼운다.
 const THEME_REGISTRY = {
     restaurant: { Component: RestaurantForm, ...restaurantConfig },
     snack: { Component: SnackForm, ...snackConfig },
     random: { Component: RandomForm, ...randomConfig },
     lucky_draw: { Component: LuckyDrawForm, ...luckyDrawConfig },
-    car_dispatch: { Component: CarDispatchForm, ...carDispatchConfig }
+    car_dispatch: { Component: CarDispatchForm, ...carDispatchConfig },
+    cafe_vote: { Component: CafeVoteEmbed, ...cafeVoteEmbedConfig },
 };
 
 export function OptionView({ theme }) {
     const currentTheme = THEME_REGISTRY[theme] || THEME_REGISTRY.restaurant;
-    const { Component: FormComponent } = currentTheme;
+    if (currentTheme.embed) {
+        return <EmbeddedThemeView theme={currentTheme} />;
+    }
+    return <StandardThemeView theme={theme} themeConfig={currentTheme} />;
+}
+
+function StandardThemeView({ theme, themeConfig }) {
+    const { Component: FormComponent } = themeConfig;
 
     // UI 컴포넌트는 상태와 로직을 알 필요 없이 훅에서 주입받기만 함
-    const { messages, isLoading, formData, handleChange, handleSubmit } = useOptionForm(theme, currentTheme);
-
+    const { messages, isLoading, formData, handleChange, handleSubmit } = useOptionForm(theme, themeConfig);
 
     return (
         <div className="flex flex-col h-full bg-white">
@@ -55,6 +66,37 @@ export function OptionView({ theme }) {
                 <div className="p-4 sm:p-6 bg-white overflow-y-auto flex-grow shadow-[0_-5px_20px_-15px_rgba(0,0,0,0.1)]">
                     <div className="max-w-3xl mx-auto relative">
                         <FormComponent formData={formData} onChange={handleChange} isLoading={isLoading} />
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * embed 모드 테마 전용 뷰. 표준 폼 시그니처 대신 임베드 컴포넌트가 자체적으로
+ * 단계와 API 호출을 관리하고, 단계 전이 시점에 `onMessage` 콜백으로 채팅창
+ * 메시지를 추가한다. FAB 전송 버튼은 임베드 컴포넌트가 자체 액션을 가지므로
+ * 노출하지 않는다.
+ */
+function EmbeddedThemeView({ theme }) {
+    const { Component: FormComponent, greeting } = theme;
+    const [messages, setMessages] = useState(() => [
+        { role: "assistant", content: greeting },
+    ]);
+
+    const handleMessage = useCallback((role, content) => {
+        setMessages((prev) => [...prev, { role, content }]);
+    }, []);
+
+    return (
+        <div className="flex flex-col h-full bg-white">
+            <MessageList messages={messages} isLoading={false} />
+
+            <div className="flex flex-col flex-shrink-0 relative z-10 max-h-[60vh]">
+                <div className="p-4 sm:p-6 bg-white overflow-y-auto flex-grow shadow-[0_-5px_20px_-15px_rgba(0,0,0,0.1)]">
+                    <div className="max-w-3xl mx-auto relative">
+                        <FormComponent onMessage={handleMessage} />
                     </div>
                 </div>
             </div>
