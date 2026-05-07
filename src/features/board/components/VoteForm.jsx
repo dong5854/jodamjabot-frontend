@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trash2, StopCircle, CheckSquare } from "lucide-react";
-import { FormRadioGroup } from "@/components/common/FormControls";
+import { Trash2, StopCircle, CheckSquare, Plus } from "lucide-react";
+import { FormRadioGroup, FormInput } from "@/components/common/FormControls";
 
-export function VoteForm({ post, isAdminMode, onDelete, onCloseVote, onVote }) {
+export function VoteForm({ post, isAdminMode, onDelete, onCloseVote, onVote, onAddOption }) {
     // API로 받아온 투표 옵션 데이터를 초기 상태로 사용
     const [options, setOptions] = useState(post.options || []);
     const [selectedOption, setSelectedOption] = useState(null);
@@ -14,7 +14,36 @@ export function VoteForm({ post, isAdminMode, onDelete, onCloseVote, onVote }) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState(null);
 
+    // 새 항목 추가 UI 상태 (allow_add_option=true 한정)
+    const [newOptionTitle, setNewOptionTitle] = useState("");
+    const [isAddingOption, setIsAddingOption] = useState(false);
+    const [addOptionError, setAddOptionError] = useState(null);
+
+    // BoardView 가 새 옵션을 push 하면 로컬 state 도 동기화
+    useEffect(() => {
+        setOptions(post.options || []);
+    }, [post.options]);
+
     const totalVotes = options.reduce((sum, opt) => sum + opt.votes, 0);
+
+    const handleAddOption = async (e) => {
+        e?.preventDefault?.();
+        const title = newOptionTitle.trim();
+        if (!title || isAddingOption || !onAddOption) return;
+        setIsAddingOption(true);
+        setAddOptionError(null);
+        try {
+            await onAddOption(post.id, title);
+            setNewOptionTitle("");
+        } catch (err) {
+            setAddOptionError(err?.message || "항목 추가에 실패했습니다.");
+        } finally {
+            setIsAddingOption(false);
+        }
+    };
+
+    const showAddOption =
+        post.allowAddOption && post.isActive && !hasVoted && !!onAddOption;
 
     const handleVote = async () => {
         if (!selectedOption || isSubmitting) return;
@@ -148,6 +177,37 @@ export function VoteForm({ post, isAdminMode, onDelete, onCloseVote, onVote }) {
                             >
                                 {isSubmitting ? "제출 중…" : "투표하기"}
                             </Button>
+
+                            {showAddOption && (
+                                <form
+                                    onSubmit={handleAddOption}
+                                    className="mt-4 pt-4 border-t border-gray-100 flex items-center gap-2"
+                                >
+                                    <FormInput
+                                        name={`add-option-${post.id}`}
+                                        value={newOptionTitle}
+                                        onChange={(e) => setNewOptionTitle(e.target.value)}
+                                        placeholder="새 항목 추가"
+                                        disabled={isAddingOption}
+                                        className="flex-1"
+                                    />
+                                    <Button
+                                        type="submit"
+                                        disabled={!newOptionTitle.trim() || isAddingOption}
+                                        variant="outline"
+                                        size="sm"
+                                        className="shrink-0 border-brand-green text-brand-green hover:bg-green-50"
+                                    >
+                                        <Plus className="w-4 h-4 mr-1" />
+                                        {isAddingOption ? "추가 중…" : "추가"}
+                                    </Button>
+                                </form>
+                            )}
+                            {addOptionError && (
+                                <p role="alert" className="text-xs text-red-500 mt-2">
+                                    {addOptionError}
+                                </p>
+                            )}
                         </div>
                     )}
                 </div>

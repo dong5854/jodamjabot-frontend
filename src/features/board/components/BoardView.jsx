@@ -8,7 +8,17 @@ import { BoardCardSkeletonList } from "./BoardCardSkeleton";
 import { boardService } from "@/features/board/services/boardService";
 
 export function BoardView() {
-    const { isAdminMode, userId } = useUser();
+    const { isAdminMode, userId, user } = useUser();
+    // 백엔드가 ``adder_id`` 로 numeric 을 요구하므로 JWT sub(=user.id) 를 우선
+    // 사용하고, sub 가 없을 때만 userId 로 fallback (mock/legacy 경로용).
+    const numericUserId = (() => {
+        const candidates = [user?.sub, userId];
+        for (const c of candidates) {
+            const n = Number(c);
+            if (Number.isFinite(n) && n > 0) return n;
+        }
+        return null;
+    })();
     const [posts, setPosts] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -59,6 +69,20 @@ export function BoardView() {
         await boardService.submitVote(postId, optionId, userId);
     };
 
+    // 인라인 항목 추가 — allow_add_option=true 인 투표 한정
+    const handleAddOption = async (postId, title) => {
+        if (!numericUserId) {
+            throw new Error("로그인 정보를 확인할 수 없어 항목을 추가할 수 없습니다.");
+        }
+        const updatedOptions = await boardService.addVoteOption(postId, {
+            adderId: numericUserId,
+            title,
+        });
+        setPosts((prev) =>
+            prev.map((p) => (p.id === postId ? { ...p, options: updatedOptions } : p))
+        );
+    };
+
     if (isLoading) {
         return <BoardCardSkeletonList count={3} />;
     }
@@ -97,6 +121,7 @@ export function BoardView() {
                                 onDelete={() => handleDelete(post.id)}
                                 onCloseVote={() => handleCloseVote(post.id)}
                                 onVote={handleVote}
+                                onAddOption={handleAddOption}
                             />
                         </div>
                     );

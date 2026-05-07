@@ -43,7 +43,12 @@ function adaptBoardItem(item) {
           votes: o.vote_count ?? 0,
         }))
       : [];
-    return { ...base, options };
+    return {
+      ...base,
+      options,
+      allowAddOption: !!item.payload?.allow_add_option,
+      allowMultipleChoice: !!item.payload?.allow_multiple_choice,
+    };
   }
 
   if (item.type === "notice") {
@@ -114,6 +119,34 @@ export const boardService = {
    */
   async deletePost(_postId) {
     throw new Error("게시글 삭제 API 는 아직 백엔드에 구현되어 있지 않습니다.");
+  },
+
+  /**
+   * 투표에 새 항목을 추가합니다 (allow_add_option=true 일 때만 호출 가능).
+   * 갱신된 옵션 목록을 BoardView 가 기대하는 형태로 매핑해 반환한다.
+   * @param {number|string} postId 투표 ID.
+   * @param {{ adderId: number|string, title: string }} args
+   * @returns {Promise<{ id:number, label:string, votes:number }[]>}
+   */
+  async addVoteOption(postId, { adderId, title }) {
+    const res = await apiClient.post(`/api/v1/votes/${postId}/options`, {
+      adder_id: adderId,
+      title,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || "항목 추가에 실패했습니다.");
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    const json = await res.json();
+    const options = Array.isArray(json?.data?.options) ? json.data.options : [];
+    return options.map((o) => ({
+      id: o.id,
+      label: o.title ?? "",
+      votes: o.vote_count ?? 0,
+    }));
   },
 
   /**
