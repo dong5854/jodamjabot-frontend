@@ -80,6 +80,17 @@ export async function POST(request) {
       path: "/",
     });
 
+    // user_role: 일반 쿠키. SSR 단계에서 layout 이 헤더의 초기 상태(Admin/로그아웃
+    // 가시성)를 결정하기 위해 사용한다. 권한 검증은 백엔드 JWT 가 담당하므로
+    // 이 쿠키는 단순 표시용이며 그대로 노출돼도 보안에 영향이 없다.
+    response.cookies.set("user_role", String(accessPayload.role ?? ""), {
+      httpOnly: false,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: ACCESS_TOKEN_MAX_AGE,
+      path: "/",
+    });
+
     return response;
   } catch (err) {
     console.error("[auth/login] Error:", err);
