@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trash2, Megaphone, ThumbsUp, ThumbsDown, Send } from "lucide-react";
+import { Trash2, Megaphone, Calendar, ThumbsUp, ThumbsDown, Send } from "lucide-react";
 import { FormInput } from "@/components/common/FormControls";
 
 export function NoticeForm({ post, isAdminMode, onDelete }) {
@@ -50,12 +50,19 @@ export function NoticeForm({ post, isAdminMode, onDelete }) {
             <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <span className="flex items-center text-xs font-semibold px-2 py-1 bg-blue-50 text-blue-600 rounded-md">
-                            <Megaphone className="w-3 h-3 mr-1" />
-                            공지
-                        </span>
+                        {post.type === "event" ? (
+                            <span className="flex items-center text-xs font-semibold px-2 py-1 bg-red-100 text-red-600 rounded-md">
+                                <Calendar className="w-3 h-3 mr-1" />
+                                행사
+                            </span>
+                        ) : (
+                            <span className="flex items-center text-xs font-semibold px-2 py-1 bg-blue-50 text-blue-600 rounded-md">
+                                <Megaphone className="w-3 h-3 mr-1" />
+                                공지
+                            </span>
+                        )}
                         <span className="text-xs text-gray-500">
-                            {post.createdAt.substring(0, 10).replace(/-/g, '. ')}.
+                            {post.createdAt?.substring(0, 10).replace(/-/g, '. ')}.
                         </span>
                     </div>
                     

@@ -36,7 +36,7 @@ export default function NoticesPage() {
     }
 
     return (
-        <div className="max-w-4xl mx-auto py-8">
+        <div className="w-full">
             <SummaryDashboard />
         </div>
     );

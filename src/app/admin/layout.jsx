@@ -34,30 +34,22 @@ export default function AdminLayout({ children }) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center">
-              <span className="text-xl font-bold text-indigo-600">조담자봇 관리자</span>
-            </div>
-            <div className="flex items-center space-x-4">
-              <button
-                onClick={() => {
-                  if (typeof window !== "undefined" && window.history.length > 1) {
-                    router.back();
-                  } else {
-                    router.push("/board");
-                  }
-                }}
-                className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium"
-              >
-                사용자 모드로 이동
-              </button>
-            </div>
-          </div>
+      <main className="w-full max-w-2xl mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-6">
+          <span className="text-xl font-bold text-indigo-600">Board Admin</span>
+          <button
+            onClick={() => {
+              if (typeof window !== "undefined" && window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/board");
+              }
+            }}
+            className="text-xs font-medium text-gray-400 hover:text-gray-600 transition-colors underline-offset-4 hover:underline"
+          >
+            Back to User Mode
+          </button>
         </div>
-      </nav>
-      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
         {children}
       </main>
     </div>

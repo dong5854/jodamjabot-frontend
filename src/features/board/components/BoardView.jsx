@@ -9,7 +9,7 @@ import { boardService } from "@/features/board/services/boardService";
 import { useSummary } from "@/features/board/hooks/useSummary";
 import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
-import { Megaphone } from "lucide-react";
+import { Megaphone, Calendar } from "lucide-react";
 
 export function BoardView() {
     const { isAdminMode, userId, user } = useUser();
@@ -43,11 +43,11 @@ export function BoardView() {
             }
         }
         fetchPosts();
-        
+
         if (isAdminMode) {
             fetchCompletedEvents();
         }
-        
+
         return () => { isMounted = false; };
     }, [isAdminMode, fetchCompletedEvents]);
 
@@ -112,21 +112,21 @@ export function BoardView() {
     return (
         <div className="space-y-6">
             {isAdminMode && (
-                <Card 
-                    className="cursor-pointer hover:shadow-md transition-shadow bg-gradient-to-br from-brand-green/10 to-brand-yellow/10 border border-brand-green/20"
+                <Card
+                    className="cursor-pointer hover:shadow-md transition-shadow bg-gradient-to-br from-brand-green/10 to-brand-yellow/10 ring-0 border border-brand-green"
                     onClick={() => router.push('/admin/notices')}
                 >
-                    <CardContent className="flex items-center justify-between p-6 h-auto py-5">
-                        <div className="flex items-center gap-4">
-                            <div className="p-3 bg-white rounded-full shadow-sm">
-                                <Megaphone className="w-6 h-6 text-brand-green" />
+                    <CardContent className="flex items-center justify-between px-5 py-2 h-auto">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-white rounded-full shadow-sm flex items-center justify-center">
+                                <Megaphone className="w-4 h-4 text-red-500" />
                             </div>
                             <div>
-                                <h3 className="text-lg font-bold text-gray-900">[공지] 건수</h3>
-                                <p className="text-sm text-gray-500">완료된 행사의 AI 공지를 확인/생성하세요.</p>
+                                <h3 className="text-sm font-bold text-gray-900 leading-tight">[공지] 건수</h3>
+                                <p className="text-[11px] text-gray-500 mt-0.5">완료된 행사의 AI 공지를 확인/생성하세요!</p>
                             </div>
                         </div>
-                        <div className="text-3xl font-bold text-brand-green pr-2">
+                        <div className="text-xl font-bold text-brand-green pr-1">
                             {completedEvents.length}건
                         </div>
                     </CardContent>
@@ -136,9 +136,9 @@ export function BoardView() {
             {posts.map(post => {
                 const wrapperClass = "relative rounded-xl bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-sm hover:shadow-md transition-shadow";
 
-                if (post.type === "notice") {
+                if (post.type === "notice" || post.type === "event") {
                     return (
-                        <div key={`notice-${post.id}`} className={wrapperClass}>
+                        <div key={`${post.type}-${post.id}`} className={wrapperClass}>
                             <NoticeForm
                                 post={post}
                                 isAdminMode={isAdminMode}
@@ -164,20 +164,7 @@ export function BoardView() {
                     );
                 }
 
-                if (post.type === "event") {
-                    return (
-                        <div
-                            key={`event-${post.id}`}
-                            className="rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm"
-                        >
-                            <p className="text-xs font-semibold text-brand-green">행사</p>
-                            <h3 className="mt-1 text-base font-semibold text-gray-800">{post.title}</h3>
-                            {post.content && (
-                                <p className="mt-1 text-sm text-gray-500">{post.content}</p>
-                            )}
-                        </div>
-                    );
-                }
+
 
                 return null;
             })}

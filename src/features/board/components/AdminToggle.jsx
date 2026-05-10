@@ -10,8 +10,8 @@ export function AdminToggle() {
 
     return (
         <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-gray-500">Admin Mode</span>
-            <button 
+            <span className="text-xs font-semibold text-gray-500">Culture Agent Mode</span>
+            <button
                 onClick={toggleAdminMode}
                 className={cn(
                     "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green",

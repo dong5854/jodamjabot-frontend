@@ -30,7 +30,7 @@ export function LuckyDrawForm({ formData, onChange, isLoading }) {
     return (
         <div className="space-y-4">
             <h3 className="text-sm font-extrabold text-gray-800 mb-3 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow block"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-brand-green block"></span>
                 제비뽑기 세팅
             </h3>
             

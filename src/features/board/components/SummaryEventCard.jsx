@@ -61,12 +61,12 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
     };
 
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            {/* 이벤트 기본 정보 헤더 */}
-            <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 bg-gray-50/50">
-                <div>
-                    <h3 className="text-lg font-bold text-gray-900">{event.event_name || event.title}</h3>
-                    <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-600">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full">
+            {/* 이벤트 기본 정보 */}
+            <div className="p-5 flex flex-col gap-4">
+                <div className="w-full">
+                    <h3 className="text-lg font-semibold text-gray-900 pb-3 border-b border-gray-100">{event.event_name || event.title}</h3>
+                    <div className="flex flex-wrap items-center gap-3 mt-3 text-sm text-gray-600">
                         <span className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-gray-200 shadow-sm">
                             <Calendar className="w-4 h-4 text-brand-green" />
                             {event.final_date || "미정"}
@@ -81,31 +81,6 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
                         </span>
                     </div>
                 </div>
-                
-                {!comments && !isChecking && (
-                    <Button 
-                        onClick={handleGenerate} 
-                        disabled={isGenerating}
-                        className="bg-brand-green hover:bg-brand-green/90 min-w-[140px] sm:min-w-0 sm:w-auto h-auto py-3 px-4 shadow-sm"
-                    >
-                        {isGenerating ? (
-                            <div className="flex items-center justify-center w-full">
-                                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                            </div>
-                        ) : (
-                            <>
-                                {/* 모바일에서는 아이콘만, 데스크탑에서는 텍스트 포함 */}
-                                <div className="flex sm:hidden items-center justify-center w-full">
-                                    <Wand2 className="w-5 h-5" />
-                                </div>
-                                <div className="hidden sm:flex items-center gap-2">
-                                    <Wand2 className="w-4 h-4" />
-                                    <span>AI 공지 생성하기</span>
-                                </div>
-                            </>
-                        )}
-                    </Button>
-                )}
             </div>
 
             {/* 에러 메시지 */}
@@ -134,9 +109,9 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
                 </div>
             )}
 
-            {/* 생성된 3종 코멘트 렌더링 (shadcn Card + Grid) */}
+            {/* 생성된 3종 코멘트 렌더링 (shadcn Card + Grid -> Stack) */}
             {comments && !isGenerating && (
-                <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-5 bg-gradient-to-br from-brand-green/5 via-[#10B981]/5 to-brand-yellow/5">
+                <div className="p-5 flex flex-col gap-4 bg-gradient-to-br from-brand-green/5 via-[#10B981]/5 to-brand-yellow/5">
                     <CommentCard 
                         title="정중한 스타일" 
                         description="전체 공지에 적합"
@@ -163,6 +138,27 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
                     />
                 </div>
             )}
+
+            {!comments && !isChecking && (
+                <div className="p-4 flex sm:justify-end mt-auto">
+                    <Button 
+                        onClick={handleGenerate} 
+                        disabled={isGenerating}
+                        className="bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white border-0 w-full sm:w-auto min-w-[160px] h-auto py-2.5 px-4 shadow-md text-sm font-bold transition-opacity"
+                    >
+                        {isGenerating ? (
+                            <div className="flex items-center justify-center w-full">
+                                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                            </div>
+                        ) : (
+                            <>
+                                <Wand2 className="w-4 h-4 mr-2" />
+                                <span>AI 공지 생성하기</span>
+                            </>
+                        )}
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }
@@ -178,7 +174,7 @@ function CommentCard({ title, description, content, index, copiedIndex, onCopy }
             <CardHeader className="pb-3 border-b border-gray-50 bg-gradient-to-br from-brand-green/10 to-transparent py-3 px-4">
                 <div className="flex justify-between items-start gap-2">
                     <div>
-                        <CardTitle className="text-base font-bold text-brand-green">{title}</CardTitle>
+                        <CardTitle className="text-base font-semibold text-brand-green">{title}</CardTitle>
                         <p className="text-xs text-gray-500 mt-0.5">{description}</p>
                     </div>
                     <Button 
