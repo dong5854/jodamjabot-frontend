@@ -16,6 +16,7 @@ async function proxyRequest(request, { params }) {
   // URL 생성 (쿼리 파라미터 유지)
   const url = new URL(request.url);
   const backendUrl = `${BACKEND_URL}/api/v1/${apiPath}${url.search}`;
+  console.log(`[Proxy] ${request.method} /api/v1/${apiPath} -> ${backendUrl}`);
 
   // 쿠키에서 access_token 추출
   const cookieHeader = request.headers.get("cookie") || "";

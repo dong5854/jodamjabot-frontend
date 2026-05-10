@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trash2, StopCircle, CheckSquare, Plus, Car } from "lucide-react";
+import { Trash2, StopCircle, CheckSquare, Plus, Car, Terminal } from "lucide-react";
 import { FormRadioGroup, FormInput } from "@/components/common/FormControls";
 import { useUser } from "@/context/UserContext";
+import { useEvent } from "@/context/EventContext";
+import { scheduleApiService } from "@/features/chat/services/scheduleApiService";
 
 export function VoteForm({
     post,
@@ -17,6 +19,12 @@ export function VoteForm({
     onCarDispatch,
 }) {
     const { user, userRole } = useUser();
+    const { eventData, updateEvent, STAGE_MAP } = useEvent();
+    const stageInfo = STAGE_MAP[eventData.status_code] || STAGE_MAP.CREATED;
+
+    // [EID Debug] 투표 데이터에서 Event ID 추출
+    const extractedEventId = post.eventId || post.event_id || post.payload?.event_id || post.payload?.event?.id;
+    console.log(`!!! [DEBUG MONITOR] Vote(ID:${post.id}) -> Extracted EID:`, extractedEventId);
 
     // API로 받아온 투표 옵션 데이터를 초기 상태로 사용
     const [options, setOptions] = useState(post.options || []);
@@ -33,6 +41,24 @@ export function VoteForm({
     // 차량배차 결과 모달 상태
     const [dispatchResult, setDispatchResult] = useState(null);
     const [isDispatching, setIsDispatching] = useState(false);
+
+    // [Stage 3a Sync] 투표와 연결된 실제 Event 상태 가져오기
+    const syncEventStatus = useCallback(async () => {
+        if (extractedEventId && post.category === "schedule") {
+            try {
+                const event = await scheduleApiService.getEvent(extractedEventId);
+                if (event) {
+                    updateEvent(event);
+                }
+            } catch (err) {
+                console.error("Failed to sync event status:", err);
+            }
+        }
+    }, [extractedEventId, post.category, updateEvent]);
+
+    useEffect(() => {
+        syncEventStatus();
+    }, [syncEventStatus]);
 
     // BoardView 가 새 옵션을 push 하면 로컬 state 동기화
     useEffect(() => {
@@ -115,12 +141,48 @@ export function VoteForm({
         }
     };
 
+    const handleCloseVoteLocal = async () => {
+        if (!onCloseVote) return;
+        try {
+            await onCloseVote(post.id);
+            // 종료 후 즉시 상태 동기화 (Stage 3 -> 4 전이 확인)
+            await syncEventStatus();
+        } catch (err) {
+            console.error("Failed to close vote:", err);
+        }
+    };
+
     const showAddOption =
         post.allowAddOption && post.isActive && !hasVoted && !!onAddOption;
+
+    const isConfirmed = eventData.status_code === "DATE_CONFIRMED";
 
     return (
         <>
             <Card className="overflow-hidden border-0 h-full w-full rounded-[10px] bg-white flex flex-col">
+                {/* Workflow Debug Monitor (Stage 1 Requirement) */}
+                <div className="px-4 py-2 bg-gray-900 border-b border-gray-800 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-1.5">
+                            <Terminal className="w-3 h-3" />
+                            Debug Monitor
+                        </span>
+                        <div className="flex gap-4">
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-[9px] text-gray-600 font-bold">EID:</span>
+                                <span className="text-[10px] font-mono text-gray-300">{eventData.id || extractedEventId || "N/A"}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-[9px] text-gray-600 font-bold">STATUS:</span>
+                                <span className="text-[10px] font-bold text-brand-green">{eventData.status_code || "CREATED"}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span className={`px-1.5 py-0.5 rounded ${stageInfo.color} text-[9px] font-bold transition-colors duration-500`}>
+                        {stageInfo.label}
+                    </span>
+                </div>
+                
                 <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -139,7 +201,7 @@ export function VoteForm({
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={onCloseVote}
+                                        onClick={handleCloseVoteLocal}
                                         className="h-7 text-xs border-orange-200 text-orange-600 hover:bg-orange-50 hover:text-orange-700"
                                     >
                                         <StopCircle className="w-3 h-3 mr-1" />
@@ -168,7 +230,23 @@ export function VoteForm({
 
                     {/* 투표 UI 영역 */}
                     <div className="mt-6 space-y-3">
-                        {(!post.isActive || hasVoted) ? (
+                        {isConfirmed && eventData.snapshot?.final_date && (
+                            <div className="mb-6 p-4 bg-blue-50 border-2 border-blue-100 rounded-xl animate-in fade-in slide-in-from-top-4 duration-500">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-blue-600 rounded-lg shadow-lg shadow-blue-200">
+                                        <Calendar className="w-5 h-5 text-white" />
+                                    </div>
+                                    <div className="text-left">
+                                        <p className="text-blue-900 font-black text-sm">일정이 확정되었습니다!</p>
+                                        <p className="text-blue-700 text-base font-black">
+                                            {new Date(eventData.snapshot.final_date).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {(!post.isActive || hasVoted || isConfirmed) ? (
                             // 결과 보기 화면
                             <div className="space-y-2.5">
                                 {options.map((opt) => {

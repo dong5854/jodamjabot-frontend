@@ -16,6 +16,9 @@ import { cn } from "@/lib/utils";
 import { FormSelect, FormMultiSelect, FormInput } from "@/components/common/FormControls";
 import { scheduleApiService } from "@/features/chat/services/scheduleApiService";
 import { Button } from "@/components/ui/button";
+import { useEvent } from "@/context/EventContext";
+import { useUser } from "@/context/UserContext";
+import { AlertCircle, Terminal } from "lucide-react";
 
 export default function ScheduleCreatePage() {
   const router = useRouter();
@@ -23,6 +26,7 @@ export default function ScheduleCreatePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [candidates, setCandidates] = useState([]);
   const [error, setError] = useState(null);
+  const [eventLink, setEventLink] = useState(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -32,6 +36,37 @@ export default function ScheduleCreatePage() {
     meal_types: ["저녁"],
     title: "",
   });
+
+  const { user } = useUser();
+  const { eventData, updateEvent, STAGE_MAP } = useEvent();
+  
+  const stageInfo = STAGE_MAP[eventData.status_code] || STAGE_MAP.CREATED;
+  
+  // Stage 1: 초기 행사 생성 (UI 진입 시 및 설정 변경 시 Upsert)
+  useEffect(() => {
+    const initializeEvent = async () => {
+      if (!user?.userId) return;
+      
+      try {
+        const res = await scheduleApiService.initEvent({
+          user_id: user.userId,
+          event_id: eventData.id, // 기존 ID가 있으면 전달하여 Upsert 유도
+          thread_id: eventData.thread_id,
+          target_month: formData.target_month,
+          meal_type: formData.meal_types[0] || "저녁"
+        });
+        
+        if (res) {
+          updateEvent(res);
+        }
+      } catch (err) {
+        console.error("Event Initialization Failed:", err);
+      }
+    };
+    
+    // 초기 진입 시 혹은 월/식사 타입 변경 시 호출하여 서버와 상태 동기화
+    initializeEvent();
+  }, [user?.userId, formData.target_month, formData.meal_types]);
 
   // 초기 타이틀 설정
   useEffect(() => {
@@ -61,9 +96,12 @@ export default function ScheduleCreatePage() {
           target_month: Number(formData.target_month),
           preferred_weekdays: formData.preferred_weekdays,
           meal_types: formData.meal_types
-        });
+        }, eventData.id);
         
         if (response.status === "success" || response.data) {
+          // 워크플로우 상태 업데이트 (DATE_SUGGESTING 등)
+          updateEvent(response.data || response);
+
           // 백엔드에서 ["2026-05-13 저녁", ...] 형태의 문자열 리스트를 반환하므로 파싱 필요
           const rawCandidates = response.data?.candidates || [];
           const parsedCandidates = rawCandidates.map(c => {
@@ -86,7 +124,26 @@ export default function ScheduleCreatePage() {
         setIsLoading(false);
       }
     } else if (step === 2) {
-      setStep(3);
+      // Stage 3a: 행사 확정 및 투표 자동 생성
+      setIsLoading(true);
+      setError(null);
+      try {
+        const response = await scheduleApiService.confirmEvent(eventData.id);
+        
+        if (response) {
+          // 워크플로우 상태 업데이트 (DATE_VOTING 등)
+          updateEvent(response);
+          if (response.event_link) {
+            setEventLink(response.event_link);
+          }
+          setStep(3);
+        }
+      } catch (err) {
+        console.error("Event Confirmation Failed:", err);
+        setError("행사 확정 처리 중 오류가 발생했습니다.");
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -171,6 +228,39 @@ export default function ScheduleCreatePage() {
           {/* Background Decoration */}
           <div className="absolute -top-24 -right-24 w-48 h-48 bg-brand-green/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-brand-yellow/10 rounded-full blur-3xl pointer-events-none" />
+          
+          {/* Debug Monitor (Stage 1 Requirement) */}
+          <div className="mb-6 p-4 bg-gray-900/5 border border-gray-900/10 rounded-2xl overflow-hidden relative group">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+                <Terminal className="w-3 h-3" />
+                Workflow Debug Monitor
+              </span>
+              <span className={cn("px-1.5 py-0.5 rounded text-[9px] font-bold transition-colors duration-500", stageInfo.color)}>
+                {stageInfo.label}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+              <div className="space-y-0.5">
+                <p className="text-[9px] text-gray-400 font-bold uppercase">Event ID</p>
+                <p className="text-xs font-mono text-gray-700">{eventData.id || "INITIALIZING..."}</p>
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-[9px] text-gray-400 font-bold uppercase">Thread ID</p>
+                <p className="text-xs font-mono text-gray-700 truncate">{eventData.thread_id || "-"}</p>
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-[9px] text-gray-400 font-bold uppercase">Status</p>
+                <p className="text-xs font-bold text-brand-green">{eventData.status_code || "CREATED"}</p>
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-[9px] text-gray-400 font-bold uppercase">Next Node</p>
+                <p className="text-xs font-bold text-orange-500">{eventData.next_node || "stage2_extract_candidates"}</p>
+              </div>
+            </div>
+            {/* Animated Glow */}
+            <div className="absolute top-0 right-0 w-32 h-32 bg-brand-green/5 rounded-full blur-2xl group-hover:bg-brand-green/10 transition-colors" />
+          </div>
 
           {step === 1 && (
             <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
@@ -339,6 +429,20 @@ export default function ScheduleCreatePage() {
                     </li>
                   </ul>
                 </div>
+
+                {eventLink && (
+                  <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl">
+                    <p className="text-xs font-bold text-blue-700 uppercase mb-1">Generated Vote Link</p>
+                    <a 
+                      href={eventLink} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-sm text-blue-600 font-mono break-all hover:underline"
+                    >
+                      {eventLink}
+                    </a>
+                  </div>
+                )}
               </div>
 
               <button
