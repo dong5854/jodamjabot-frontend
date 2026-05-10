@@ -1,56 +1,25 @@
-import { scheduleRequestService } from "./scheduleRequestService";
-import { mockChatResponses } from "./mock/mockChatData";
-
-// Mock API delay simulator
-const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
 export const chatService = {
     /**
      * Send a message to the AI and get a response
      * @param {string} message - The user's message
-     * @returns {Promise<string>} The AI's response
+     * @param {string|null} threadId - Conversation session identifier
+     * @param {number|null} eventId - Specific event identifier for persistent state
+     * @returns {Promise<Object>} The AI's response including status and message
      */
-    async sendMessage(message) {
-        // 1. 일정 요청 처리 여부 확인 (Parsing + API call)
-        // 실제 운영 환경에서는 context에서 userId를 가져와야 함
-        const mockUserId = 1;
-        const scheduleResult = await scheduleRequestService.handleScheduleRequest(message, mockUserId);
-        
-        if (scheduleResult.handled) {
-            return scheduleResult.response;
-        }
-
-        // 2. 일정 컨펌 요청 처리 여부 확인
-        const confirmResult = await scheduleRequestService.handleConfirmRequest(message);
-        if (confirmResult.handled) {
-            return confirmResult.response;
-        }
-
-        // 실제 네트워크 요청처럼 1초 대기
-        await delay(1000); 
-        
-        // 키워드 기반의 간단한 Mock 응답 로직
-        if (message.includes("회식") || message.includes("장소")) {
-            return mockChatResponses.dinner;
-        }
-        if (message.includes("간식") || message.includes("탕비실")) {
-            return mockChatResponses.snack;
-        }
-        if (message.includes("사다리") || message.includes("랜덤")) {
-            return mockChatResponses.ladder;
-        }
-        if (message.includes("안녕")) {
-            return mockChatResponses.greeting;
-        }
-
+    async sendMessage(message, threadId = null, eventId = null) {
+        // 1. 실제 API 호출
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-        const response = await fetch(`${apiUrl}/api/agent/invoke`, {
+        const response = await fetch(`${apiUrl}/api/v1/chat`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
+                "Authorization": `Bearer ${localStorage.getItem("accessToken")}`,
+                ...(threadId ? { "X-Thread-Id": threadId } : {})
             },
             body: JSON.stringify({
-                input: { query: message }
+                query: message,
+                thread_id: threadId,
+                event_id: eventId ? parseInt(eventId) : null
             })
         });
 
@@ -59,7 +28,26 @@ export const chatService = {
         }
 
         const data = await response.json();
-        // LangServe Agent response format: { output: { answer: "...", confidence: ... } }
-        return data?.output?.answer || "결과를 받아오지 못했습니다.";
+        
+        // 백엔드에서 반환하는 JSON 응답 처리 (is_ready, bot_message, status_code 등)
+        // 만약 response_text가 JSON 문자열로 온다면 파싱 처리
+        let result = data;
+        if (typeof data.response_text === "string" && data.response_text.startsWith("{")) {
+            try {
+                const parsed = JSON.parse(data.response_text);
+                result = { ...data, ...parsed };
+            } catch (e) {
+                console.error("Failed to parse response_text", e);
+            }
+        }
+
+        return {
+            bot_message: result.bot_message || result.response_text || result.answer || "결과를 받아오지 못했습니다.",
+            status_code: result.status_code || result.intent || "CREATED",
+            is_ready: result.is_ready,
+            extracted_data: result.extracted_data,
+            thread_id: result.thread_id || threadId,
+            event_id: result.event_id || eventId
+        };
     }
 };

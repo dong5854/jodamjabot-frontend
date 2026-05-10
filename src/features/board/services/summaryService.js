@@ -1,5 +1,4 @@
 import { MOCK_MODE } from "@/config/mockConfig";
-import { mockCompletedEvents, mockSummaryComments, MOCK_DELAY } from "./mock/mockBoardData";
 
 /**
  * @typedef {Object} AiCommentResponse
@@ -21,11 +20,9 @@ export const summaryService = {
      */
     async getCompletedEvents() {
         if (MOCK_MODE) {
-            return new Promise((resolve) => {
-                setTimeout(() => {
-                    resolve(mockCompletedEvents);
-                }, MOCK_DELAY);
-            });
+            // MOCK_MODE가 false이므로 이 블록은 실행되지 않지만, 
+            // 빌드 에러를 막기 위해 mockBoardData 의존성을 제거합니다.
+            return [];
         }
 
         try {
@@ -56,16 +53,7 @@ export const summaryService = {
      */
     async getEventSummary(eventId) {
         if (MOCK_MODE) {
-            return new Promise((resolve, reject) => {
-                setTimeout(() => {
-                    const comments = mockSummaryComments[eventId];
-                    if (comments) {
-                        resolve(comments);
-                    } else {
-                        reject(new Error("해당 이벤트의 공지를 생성할 수 없습니다."));
-                    }
-                }, MOCK_DELAY + 1000); // 생성 지연 시뮬레이션
-            });
+            return null;
         }
 
         try {
@@ -100,11 +88,7 @@ export const summaryService = {
      */
     async checkEventSummary(eventId) {
         if (MOCK_MODE) {
-            return new Promise((resolve) => {
-                setTimeout(() => {
-                    resolve(mockSummaryComments[eventId] || null);
-                }, MOCK_DELAY);
-            });
+            return null;
         }
 
         try {
