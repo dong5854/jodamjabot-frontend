@@ -1,5 +1,8 @@
 import { MOCK_MODE } from "@/config/mockConfig";
-import { mockCompletedEvents, mockSummaryComments, MOCK_DELAY } from "./mock/mockBoardData";
+// Mock 데이터가 사라졌으므로 임시로 빈 데이터 할당
+const mockCompletedEvents = [];
+const mockSummaryComments = {};
+const MOCK_DELAY = 500;
 
 /**
  * @typedef {Object} AiCommentResponse
