@@ -133,7 +133,7 @@ export function BoardView() {
                 </Card>
             )}
 
-            {posts.map(post => {
+            {posts.filter(post => post.type !== "event").map(post => {
                 const wrapperClass = "relative rounded-xl bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-sm hover:shadow-md transition-shadow";
 
                 if (post.type === "notice" || post.type === "event") {

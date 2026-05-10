@@ -48,6 +48,7 @@ function adaptBoardItem(item) {
       ...base,
       options,
       category: item.payload?.category ?? null,
+      eventId: item.payload?.event?.id ?? item.payload?.event_id ?? null,
       allowAddOption: !!item.payload?.allow_add_option,
       allowMultipleChoice: !!item.payload?.allow_multiple_choice,
     };

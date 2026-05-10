@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import "@/app/globals.css";
 import { Header } from "@/components/Header";
 import { UserProvider } from "@/context/UserContext";
+import { EventProvider } from "@/context/EventContext";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -38,13 +39,15 @@ export default function RootLayout({ children }) {
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <UserProvider>
-          <Header
-            initialIsAuthenticated={initialIsAuthenticated}
-            initialUserRole={initialUserRole}
-          />
-          <div className="pt-12 min-h-screen flex flex-col">
-            {children}
-          </div>
+          <EventProvider>
+            <Header
+              initialIsAuthenticated={initialIsAuthenticated}
+              initialUserRole={initialUserRole}
+            />
+            <div className="pt-12 min-h-screen flex flex-col">
+              {children}
+            </div>
+          </EventProvider>
         </UserProvider>
       </body>
     </html>
