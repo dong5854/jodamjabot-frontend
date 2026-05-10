@@ -21,7 +21,7 @@ export function VoteForm({
     // API로 받아온 투표 옵션 데이터를 초기 상태로 사용
     const [options, setOptions] = useState(post.options || []);
     const [selectedOption, setSelectedOption] = useState(null);
-    const [hasVoted, setHasVoted] = useState(false);
+    const [hasVoted, setHasVoted] = useState(!!post.isVoted);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState(null);
 
@@ -37,7 +37,8 @@ export function VoteForm({
     // BoardView 가 새 옵션을 push 하면 로컬 state 동기화
     useEffect(() => {
         setOptions(post.options || []);
-    }, [post.options]);
+        setHasVoted(!!post.isVoted);
+    }, [post.options, post.isVoted]);
 
     const totalVotes = options.reduce((sum, opt) => sum + opt.votes, 0);
     const isCarDispatch = post.category === "car_dispatch";
@@ -66,6 +67,13 @@ export function VoteForm({
             }
             setHasVoted(true);
         } catch (err) {
+            // 중복 투표 에러(400) 처리
+            if (err.status === 400 || err.response?.status === 400) {
+                setHasVoted(true);
+                setError("이미 투표하셨습니다.");
+                return;
+            }
+
             // 롤백
             setOptions((prev) =>
                 prev.map((opt) =>
@@ -185,6 +193,12 @@ export function VoteForm({
                                         </div>
                                     );
                                 })}
+                                {hasVoted && post.category === "schedule" && (
+                                    <p className="text-xs font-bold text-center text-brand-green mt-4 py-2 bg-brand-green/5 rounded-lg border border-brand-green/10">
+                                        <CheckSquare className="w-3 h-3 inline-block mr-1" />
+                                        이미 참여 완료한 투표입니다.
+                                    </p>
+                                )}
                                 {!post.isActive && (
                                     <p className="text-xs text-center text-gray-500 mt-4 pt-2 border-t border-gray-100">관리자에 의해 종료된 투표입니다.</p>
                                 )}
@@ -207,10 +221,10 @@ export function VoteForm({
 
                                 <Button
                                     onClick={handleVote}
-                                    disabled={!selectedOption || isSubmitting}
+                                    disabled={!selectedOption || isSubmitting || hasVoted}
                                     className="w-full mt-5 bg-brand-green hover:bg-brand-green/90 text-white shadow-sm disabled:bg-gray-300 disabled:text-gray-500"
                                 >
-                                    {isSubmitting ? "제출 중…" : "투표하기"}
+                                    {isSubmitting ? "제출 중…" : hasVoted ? "이미 참여한 투표입니다" : "투표하기"}
                                 </Button>
 
                                 {showAddOption && (

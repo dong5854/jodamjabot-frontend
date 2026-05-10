@@ -15,6 +15,7 @@
  */
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const BASE_URL = `${BACKEND_URL}/api/v1`;
 const REFRESH_ENDPOINT = "/api/auth/refresh";
 const LOGIN_PATH = "/login";
 /**
@@ -144,8 +145,14 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
   }
 
   // 3. 최종 URL 생성 및 요청 실행
-  // Next.js Route Handler(/api/v1/[...path]) 경유 여부에 따라 URL을 결정합니다.
-  const requestUrl = url.startsWith("/api/v1") && !url.startsWith("http") ? url : url; // 기본적으로 Route Handler 활용
+  // 백엔드 직접 호출을 위해 BASE_URL 또는 BACKEND_URL을 접두어로 사용합니다. (프록시 우회)
+  const requestUrl = url.startsWith("http") 
+    ? url 
+    : url.startsWith("/api/v1") 
+      ? `${BACKEND_URL}${url}` 
+      : `${BASE_URL}${url}`;
+
+  console.log(`[apiClient] Request: ${options.method || "GET"} ${requestUrl}`);
 
   const response = await fetch(requestUrl, {
     ...options,
