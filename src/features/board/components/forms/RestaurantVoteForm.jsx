@@ -8,9 +8,11 @@ import {
     Utensils, MapPin, ExternalLink, Info, Loader2 
 } from "lucide-react";
 import { boardService } from "@/features/board/services/boardService";
+import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 
 export function RestaurantVoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
+    const { userId } = useUser();
     const [options, setOptions] = useState(post.options || []);
     const [selectedOptions, setSelectedOptions] = useState([]);
     const [hasVoted, setHasVoted] = useState(false);
@@ -41,11 +43,11 @@ export function RestaurantVoteForm({ post, isAdminMode, onDelete, onCloseVote })
     };
 
     const handleVote = async () => {
-        if (selectedOptions.length === 0) return;
+        if (selectedOptions.length === 0 || !userId) return;
         
         setIsLoading(true);
         try {
-            await boardService.submitVote(post.id, selectedOptions);
+            await boardService.submitVote(post.id, selectedOptions, userId);
             // 로컬 상태 즉시 반영 (득표수 +1)
             setOptions(prev => prev.map(opt => 
                 selectedOptions.includes(opt.id.toString()) ? { ...opt, votes: opt.votes + 1 } : opt

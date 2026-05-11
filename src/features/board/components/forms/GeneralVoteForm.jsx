@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Trash2, StopCircle, CheckSquare } from "lucide-react";
 import { FormRadioGroup } from "@/components/common/FormControls";
 import { boardService } from "@/features/board/services/boardService";
+import { useUser } from "@/context/UserContext";
 
 export function GeneralVoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
+    const { userId } = useUser();
     const [options, setOptions] = useState(post.options || []);
     const [selectedOption, setSelectedOption] = useState(null);
     const [hasVoted, setHasVoted] = useState(false);
@@ -15,9 +17,9 @@ export function GeneralVoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
     const totalVotes = options.reduce((sum, opt) => sum + opt.votes, 0);
 
     const handleVote = async () => {
-        if (!selectedOption) return;
+        if (!selectedOption || !userId) return;
         
-        await boardService.submitVote(post.id, selectedOption);
+        await boardService.submitVote(post.id, selectedOption, userId);
         setOptions(prev => prev.map(opt => 
             opt.id.toString() === selectedOption ? { ...opt, votes: opt.votes + 1 } : opt
         ));
