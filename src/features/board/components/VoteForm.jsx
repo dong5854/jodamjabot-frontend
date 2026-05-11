@@ -20,6 +20,11 @@ export function VoteForm({
 }) {
     const { user, userRole } = useUser();
     // STAGE_MAP은 직접 import하여 사용 (전역 컨텍스트 구독 해제)
+
+    // [DEBUG] VoteForm 진입 시점의 post 데이터 검증
+    useEffect(() => {
+        console.log("!!! [DEBUG] VoteForm initialized with post:", post);
+    }, [post.id]);
     
     // [Race Condition Fix] 전역 EventContext 대신 로컬 상태 사용
     const [localEventData, setLocalEventData] = useState({
@@ -31,7 +36,7 @@ export function VoteForm({
     const stageInfo = STAGE_MAP[localEventData.status_code] || STAGE_MAP.CREATED;
 
     // [EID Debug] 투표 데이터에서 Event ID 추출 (Payload 우선순위 강화)
-    const extractedEventId = post.payload?.event?.id || post.payload?.event_id || post.eventId || post.event_id;
+    const extractedEventId = post.event_id || post.eventId || post.payload?.event_id || post.payload?.event?.id;
     console.log(`!!! [DEBUG MONITOR] Vote(ID:${post.id}) -> Extracted EID:`, extractedEventId);
 
     // API로 받아온 투표 옵션 데이터를 초기 상태로 사용

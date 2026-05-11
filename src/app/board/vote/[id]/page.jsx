@@ -38,6 +38,7 @@ export default function VoteDetailPage() {
       
       // BoardView가 기대하는 포맷으로 어댑팅 (boardService.adaptBoardItem 로직 참고)
       const rawVote = response.data;
+      console.log("!!! [DEBUG] Full Vote Data (Raw):", rawVote);
       
       // 사용자의 투표 참여 여부 확인 (Backend 제공 값 우선)
       const hasAlreadyVoted = !!rawVote.is_voted;
@@ -57,6 +58,7 @@ export default function VoteDetailPage() {
           votes: o.vote_count
         })),
         category: rawVote.category,
+        event_id: rawVote.event_id, // [FIX] event_id 매핑 추가
         allowAddOption: rawVote.allow_add_option,
         allowMultipleChoice: rawVote.allow_multiple_choice,
         isVoted: hasAlreadyVoted

@@ -50,6 +50,14 @@ export const scheduleApiService = {
   /**
    * 일정 투표 생성
    * POST /api/v1/votes/schedule
+   * 
+   * @param {Object} data
+   * @param {string} data.title - 투표 제목
+   * @param {string[]} data.candidate_dates - 후보 날짜 목록
+   * @param {string} data.meal_type - 식사 타입
+   * @param {string} data.vote_type - 투표 타입 (SCHEDULE)
+   * @param {number} data.event_id - 연결된 행사 ID
+   * @param {number} data.creator_id - 생성자 ID
    */
   async createScheduleVote(data) {
     const url = "/votes/schedule";
