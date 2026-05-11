@@ -15,10 +15,11 @@
 ## 데이터 흐름 (백엔드 통합 listing 기반)
 - 데이터 소스: 백엔드 `GET /api/v1/board/posts` (ADR-0006). 더 이상 mock 데이터를 사용하지 않습니다 (`mockBoardData.js` 제거됨).
 - `boardService.getPosts({ limit, offset })` 가 단일 API 호출로 vote/event 항목을 한 번에 받아오며, 응답을 `adaptBoardItem` 어댑터로 BoardView 의 post 형태로 매핑합니다.
-- 응답 항목은 `type` discriminator(`"vote" | "notice" | "event"`) 로 구분되며, BoardView 가 type 별로 분기 렌더링합니다.
+- 응답 항목은 `type` discriminator(`"vote" | "notice" | "task"`) 로 구분되며, BoardView 가 type 별로 분기 렌더링합니다.
   - `notice` → `NoticeForm`
-  - `vote` → `Link href="/vote/{id}"` 로 감싼 `VoteForm` (카드 클릭 시 투표 상세 진입)
-  - `event` → 간단 카드(타이틀 + 본문). 향후 EventCard 로 확장 가능
+  - `vote` → `VoteView` (내부에서 category 에 따라 개별 VoteForm 으로 분기)
+  - `task` → `TaskView` (내부에서 status 에 따라 개별 TaskForm 으로 분기)
+- 자세한 구조는 [ViewFormPattern.md](./ViewFormPattern.md)를 참고하세요.
 - 로딩(스켈레톤), 빈 상태("게시물이 없습니다"), 에러(빨간 박스) 모두 명시적으로 분기합니다.
 
 ## 액션
