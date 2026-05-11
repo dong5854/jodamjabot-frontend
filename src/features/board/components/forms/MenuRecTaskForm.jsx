@@ -1,0 +1,103 @@
+"use client";
+
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Loader2, Send, Clock, Trash2, Utensils } from "lucide-react";
+import { FormInput, FormSelect } from "@/components/common/FormControls";
+import { cn } from "@/lib/utils";
+
+export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
+    const statusConfig = { text: "메뉴 선택 대기", bg: "bg-orange-100", color: "text-orange-600" };
+    
+    const [isLoading, setIsLoading] = useState(false);
+    const [selectedMenu, setSelectedMenu] = useState("");
+    
+    const handleSubmit = async () => {
+        setIsLoading(true);
+        setTimeout(() => {
+            setIsLoading(false);
+            alert("처리되었습니다!");
+        }, 1500);
+    };
+
+    if (!isAdminMode) return null;
+
+    return (
+        <Card className="overflow-hidden border-0 h-full w-full rounded-[10px] bg-white flex flex-col relative">
+            <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
+                <div className="flex items-center justify-between mb-2">
+                    <span className={cn("text-xs font-bold px-2.5 py-1 rounded-md", statusConfig.bg, statusConfig.color)}>
+                        {statusConfig.text}
+                    </span>
+                    <div className="flex items-center gap-2">
+                        <span className="text-xs text-gray-500 flex items-center">
+                            <Clock className="w-3 h-3 mr-1" />
+                            {post.createdAt?.substring(0, 10).replace(/-/g, '. ')}
+                        </span>
+                        <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={onDelete}
+                            className="h-7 w-7 p-0 text-gray-400 hover:text-red-500 hover:bg-red-50"
+                        >
+                            <Trash2 className="w-4 h-4" />
+                        </Button>
+                    </div>
+                </div>
+                <CardTitle className="text-lg leading-snug font-bold text-gray-800">{post.title || "행사 진행 확인"}</CardTitle>
+                <CardDescription className="text-sm text-gray-500">
+                    관리자 도구 • {post.author}
+                </CardDescription>
+            </CardHeader>
+            
+            <CardContent className="pt-5 pb-8 flex-grow relative">
+                <div className="space-y-4">
+                    <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded-md mb-4 border border-gray-100">
+                        <Utensils className="inline-block w-4 h-4 mr-2 text-orange-500 mb-0.5" />
+                        조담자봇이 추천한 카테고리 중 하나를 선택하거나 직접 입력하여 확정해주세요.
+                    </div>
+                    <FormSelect
+                        label="추천 카테고리"
+                        name="menu_category"
+                        value={selectedMenu}
+                        onChange={(e) => setSelectedMenu(e.target.value)}
+                        options={[
+                            { value: "korean", label: "한식 (고기구이, 찌개류)" },
+                            { value: "japanese", label: "일식 (초밥, 이자카야)" },
+                            { value: "chinese", label: "중식 (중화요리, 양꼬치)" },
+                        ]}
+                        placeholder="메뉴 카테고리를 선택하세요"
+                    />
+                    <FormInput 
+                        label="직접 입력 (선택)" 
+                        name="manual_menu" 
+                        placeholder="예: 돼지갈비"
+                    />
+                </div>
+            </CardContent>
+
+            <div className="absolute bottom-5 right-5 z-10">
+                <button
+                    onClick={handleSubmit}
+                    disabled={isLoading}
+                    className={cn(
+                        "relative w-12 h-12 rounded-full",
+                        "bg-gradient-to-r from-brand-green to-brand-yellow flex items-center justify-center",
+                        "transition-transform shadow-lg",
+                        isLoading ? "opacity-50 cursor-not-allowed" : "hover:scale-105 cursor-pointer"
+                    )}
+                >
+                    {!isLoading && (
+                        <div className="absolute inset-0 rounded-full bg-brand-yellow animate-gentle-ping"></div>
+                    )}
+                    {isLoading ? (
+                        <Loader2 className="w-5 h-5 text-white relative z-10 animate-spin" />
+                    ) : (
+                        <Send className="w-4 h-4 text-white ml-0.5 relative z-10" />
+                    )}
+                </button>
+            </div>
+        </Card>
+    );
+}

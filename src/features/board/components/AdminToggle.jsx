@@ -5,13 +5,15 @@ import { cn } from "@/lib/utils";
 
 export function AdminToggle() {
     const { userRole, isAdminMode, toggleAdminMode } = useUser();
+    
+    const hasAdminAccess = ['admin', 'ADMIN', 'CULTURE_MANAGER', 'culture_manager'].includes(userRole);
 
-    if (userRole !== 'ADMIN' && userRole !== 'CULTURE_MANAGER' && userRole !== 'CHANGE_MANAGER') return null;
+    if (!hasAdminAccess) return null;
 
     return (
         <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-gray-500">Culture Agent Mode</span>
-            <button
+            <span className="text-xs font-semibold text-gray-500">Admin Mode</span>
+            <button 
                 onClick={toggleAdminMode}
                 className={cn(
                     "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green",
