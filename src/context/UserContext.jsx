@@ -68,7 +68,7 @@ export function UserProvider({ children }) {
       }
     } else {
       // 쿠키는 있지만 스토리지가 없는 경우
-      setUser({ userId: null, userRole: null });
+      setUser(null);
     }
 
     async function initAuth() {
@@ -78,7 +78,7 @@ export function UserProvider({ children }) {
           try {
             setUser(JSON.parse(storedUser));
           } catch {
-            setUser({ userId: null, userRole: null });
+            setUser(null);
           }
         } else {
           // 쿠키는 있지만 sessionStorage가 없는 경우: /users/me 호출해 복구 시도
@@ -96,11 +96,11 @@ export function UserProvider({ children }) {
               setUser(userData);
               sessionStorage.setItem("jodami_user", JSON.stringify(userData));
             } else {
-              setUser({ userId: null, userRole: null });
+              setUser(null);
             }
           } catch (err) {
             console.error("사용자 정보 복구 실패:", err);
-            setUser({ userId: null, userRole: null });
+            setUser(null);
           }
         }
       }
