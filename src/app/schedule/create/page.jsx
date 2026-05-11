@@ -38,37 +38,18 @@ export default function ScheduleCreatePage() {
   });
 
   const { user } = useUser();
-  const { eventData, updateEvent, STAGE_MAP } = useEvent();
+  const { eventData, updateEvent, resetEvent, STAGE_MAP } = useEvent();
   
-  const stageInfo = STAGE_MAP[eventData.status_code] || STAGE_MAP.CREATED;
-  
-  // Stage 1: 초기 행사 생성 (UI 진입 시 및 설정 변경 시 Upsert)
+  // 신규 진입 시 전역 상태 초기화 및 로컬 스토리지 정리
   useEffect(() => {
-    const initializeEvent = async () => {
-      if (!user?.userId) return;
-      
-      try {
-        const res = await scheduleApiService.initEvent({
-          user_id: user.userId,
-          event_id: eventData.id, // 기존 ID가 있으면 전달하여 Upsert 유도
-          thread_id: eventData.thread_id,
-          target_month: formData.target_month,
-          meal_type: formData.meal_types[0] || "저녁"
-        });
-        
-        if (res) {
-          updateEvent(res);
-        }
-      } catch (err) {
-        console.error("Event Initialization Failed:", err);
-      }
-    };
-    
-    // 초기 진입 시 혹은 월/식사 타입 변경 시 호출하여 서버와 상태 동기화
-    initializeEvent();
-  }, [user?.userId, formData.target_month, formData.meal_types]);
-
-  // 초기 타이틀 설정
+    resetEvent();
+    localStorage.removeItem("current_event_id");
+    localStorage.removeItem("last_event_id");
+  }, [resetEvent]);
+  
+  const stageInfo = STAGE_MAP[eventData.status_code] || STAGE_MAP.PENDING;
+  
+  // Stage 1: 초기 타이틀 설정 (이전의 자동 initializeEvent 로직은 삭제됨)
   useEffect(() => {
     if (!formData.title) {
       setFormData(prev => ({
@@ -91,12 +72,28 @@ export default function ScheduleCreatePage() {
       setIsLoading(true);
       setError(null);
       try {
+        // [Stage 1] 버튼 클릭 시점에 비로소 행사 초기화 (지연 생성)
+        const initRes = await scheduleApiService.initEvent({
+          user_id: user.userId,
+          target_month: formData.target_month,
+          meal_type: formData.meal_types[0] || "저녁"
+        });
+
+        const newEventId = initRes.id || initRes.event_id;
+        if (!newEventId) {
+          throw new Error("행사 초기화에 실패했습니다. (ID 미발급)");
+        }
+        
+        // 전역 컨텍스트 업데이트
+        updateEvent(initRes);
+
+        // [Stage 2] 새로 발급받은 ID를 사용하여 후보 날짜 추출
         const response = await scheduleApiService.extractCandidates({
           target_year: Number(formData.target_year),
           target_month: Number(formData.target_month),
           preferred_weekdays: formData.preferred_weekdays,
           meal_types: formData.meal_types
-        }, eventData.id);
+        }, newEventId);
         
         if (response.status === "success" || response.data) {
           // 워크플로우 상태 업데이트 (DATE_SUGGESTING 등)
@@ -108,7 +105,7 @@ export default function ScheduleCreatePage() {
             const [date, meal] = c.split(" ");
             return {
               date,
-              weekday: meal, // 또는 실제 요일을 계산해서 넣을 수도 있음
+              weekday: meal,
               full: c
             };
           });
@@ -131,8 +128,11 @@ export default function ScheduleCreatePage() {
         const response = await scheduleApiService.confirmEvent(eventData.id);
         
         if (response) {
-          // 워크플로우 상태 업데이트 (DATE_VOTING 등)
-          updateEvent(response);
+          // 워크플로우 상태 업데이트 (DATE_SUGGESTING 유지, 임의로 DATE_VOTING 변경 금지)
+          // 백엔드 상태가 아직 분리 진행 중이거나 응답값 오류를 방지하기 위해 강제 교정할 수 있으나, 
+          // 안전하게 응답값을 쓰되 혹시 DATE_VOTING이 오더라도 투표 생성 전이므로 DATE_SUGGESTING으로 보정합니다.
+          const currentStatus = response.status_code === "DATE_VOTING" ? "DATE_SUGGESTING" : (response.status_code || eventData.status_code);
+          updateEvent({ ...response, status_code: currentStatus });
           if (response.event_link) {
             setEventLink(response.event_link);
           }
@@ -156,10 +156,14 @@ export default function ScheduleCreatePage() {
         title: formData.title,
         candidate_dates: candidates.map(c => c.full || c.date),
         meal_type: formData.meal_types[0] || "저녁",
-        vote_type: "SCHEDULE" // 사용자 요청 사항 반영
+        vote_type: "SCHEDULE",
+        event_id: eventData.id,
+        creator_id: user.userId
       });
 
       if (response && response.id) {
+        // [FIX] 투표 생성이 실제로 성공(200 OK)한 시점에만 Status를 DATE_VOTING으로 업데이트
+        updateEvent({ ...eventData, status_code: "DATE_VOTING" });
         // 생성된 투표의 상세 페이지로 즉시 이동
         router.push(`/board/vote/${response.id}`);
       }
@@ -243,7 +247,7 @@ export default function ScheduleCreatePage() {
             <div className="grid grid-cols-2 gap-x-4 gap-y-2">
               <div className="space-y-0.5">
                 <p className="text-[9px] text-gray-400 font-bold uppercase">Event ID</p>
-                <p className="text-xs font-mono text-gray-700">{eventData.id || "INITIALIZING..."}</p>
+                <p className="text-xs font-mono text-gray-700">{eventData.id || "-"}</p>
               </div>
               <div className="space-y-0.5">
                 <p className="text-[9px] text-gray-400 font-bold uppercase">Thread ID</p>
@@ -251,7 +255,7 @@ export default function ScheduleCreatePage() {
               </div>
               <div className="space-y-0.5">
                 <p className="text-[9px] text-gray-400 font-bold uppercase">Status</p>
-                <p className="text-xs font-bold text-brand-green">{eventData.status_code || "CREATED"}</p>
+                <p className="text-xs font-bold text-brand-green">{eventData.status_code || "PENDING"}</p>
               </div>
               <div className="space-y-0.5">
                 <p className="text-[9px] text-gray-400 font-bold uppercase">Next Node</p>
@@ -396,10 +400,10 @@ export default function ScheduleCreatePage() {
               <div>
                 <h1 className="text-2xl font-bold text-gray-900 mb-2 flex items-center gap-2">
                   <CheckCircle2 className="w-6 h-6 text-brand-green" />
-                  투표 생성 완료
+                  투표 제목 확인
                 </h1>
                 <p className="text-gray-500 text-sm">
-                  투표의 제목을 확인하고 최종적으로 생성해 주세요.
+                  투표의 제목을 확인하고 최종적으로 투표를 생성해 주세요.
                 </p>
               </div>
 

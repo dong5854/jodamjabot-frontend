@@ -5,6 +5,7 @@ import { createContext, useContext, useState, useCallback } from "react";
 const EventContext = createContext(null);
 
 export const STAGE_MAP = {
+  PENDING: { label: "PENDING", color: "bg-gray-100 text-gray-500" },
   CREATED: { label: "STAGE 1", color: "bg-brand-green/10 text-brand-green" },
   DATE_SUGGESTING: { label: "STAGE 2", color: "bg-brand-yellow/10 text-brand-yellow" },
   DATE_VOTING: { label: "STAGE 3a", color: "bg-blue-100 text-blue-600" },
@@ -15,7 +16,7 @@ export function EventProvider({ children }) {
   const [eventData, setEventData] = useState({
     id: null,
     thread_id: null,
-    status_code: null,
+    status_code: "PENDING",
     next_node: null,
     snapshot: null
   });
@@ -35,7 +36,7 @@ export function EventProvider({ children }) {
     setEventData({
       id: null,
       thread_id: null,
-      status_code: null,
+      status_code: "PENDING",
       next_node: null,
       snapshot: null
     });
