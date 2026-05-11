@@ -3,10 +3,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trash2, StopCircle, CheckSquare, Plus, Car, Terminal } from "lucide-react";
+import { Trash2, StopCircle, CheckSquare, Plus, Car, Terminal, Calendar } from "lucide-react";
 import { FormRadioGroup, FormInput } from "@/components/common/FormControls";
 import { useUser } from "@/context/UserContext";
-import { useEvent } from "@/context/EventContext";
+import { STAGE_MAP } from "@/context/EventContext";
 import { scheduleApiService } from "@/features/chat/services/scheduleApiService";
 
 export function VoteForm({
@@ -19,11 +19,19 @@ export function VoteForm({
     onCarDispatch,
 }) {
     const { user, userRole } = useUser();
-    const { eventData, updateEvent, STAGE_MAP } = useEvent();
-    const stageInfo = STAGE_MAP[eventData.status_code] || STAGE_MAP.CREATED;
+    // STAGE_MAP은 직접 import하여 사용 (전역 컨텍스트 구독 해제)
+    
+    // [Race Condition Fix] 전역 EventContext 대신 로컬 상태 사용
+    const [localEventData, setLocalEventData] = useState({
+        id: null,
+        status_code: "CREATED",
+        snapshot: null
+    });
 
-    // [EID Debug] 투표 데이터에서 Event ID 추출
-    const extractedEventId = post.eventId || post.event_id || post.payload?.event_id || post.payload?.event?.id;
+    const stageInfo = STAGE_MAP[localEventData.status_code] || STAGE_MAP.CREATED;
+
+    // [EID Debug] 투표 데이터에서 Event ID 추출 (Payload 우선순위 강화)
+    const extractedEventId = post.payload?.event?.id || post.payload?.event_id || post.eventId || post.event_id;
     console.log(`!!! [DEBUG MONITOR] Vote(ID:${post.id}) -> Extracted EID:`, extractedEventId);
 
     // API로 받아온 투표 옵션 데이터를 초기 상태로 사용
@@ -48,13 +56,17 @@ export function VoteForm({
             try {
                 const event = await scheduleApiService.getEvent(extractedEventId);
                 if (event) {
-                    updateEvent(event);
+                    setLocalEventData({
+                        id: event.id || event.event_id,
+                        status_code: event.status_code || "CREATED",
+                        snapshot: event.snapshot || null
+                    });
                 }
             } catch (err) {
                 console.error("Failed to sync event status:", err);
             }
         }
-    }, [extractedEventId, post.category, updateEvent]);
+    }, [extractedEventId, post.category]);
 
     useEffect(() => {
         syncEventStatus();
@@ -155,7 +167,7 @@ export function VoteForm({
     const showAddOption =
         post.allowAddOption && post.isActive && !hasVoted && !!onAddOption;
 
-    const isConfirmed = eventData.status_code === "DATE_CONFIRMED";
+    const isConfirmed = localEventData.status_code === "DATE_CONFIRMED";
 
     return (
         <>
@@ -170,11 +182,11 @@ export function VoteForm({
                         <div className="flex gap-4">
                             <div className="flex items-center gap-1.5">
                                 <span className="text-[9px] text-gray-600 font-bold">EID:</span>
-                                <span className="text-[10px] font-mono text-gray-300">{eventData.id || extractedEventId || "N/A"}</span>
+                                <span className="text-[10px] font-mono text-gray-300">{localEventData.id || extractedEventId || "N/A"}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                                 <span className="text-[9px] text-gray-600 font-bold">STATUS:</span>
-                                <span className="text-[10px] font-bold text-brand-green">{eventData.status_code || "CREATED"}</span>
+                                <span className="text-[10px] font-bold text-brand-green">{localEventData.status_code}</span>
                             </div>
                         </div>
                     </div>
@@ -230,7 +242,7 @@ export function VoteForm({
 
                     {/* 투표 UI 영역 */}
                     <div className="mt-6 space-y-3">
-                        {isConfirmed && eventData.snapshot?.final_date && (
+                        {isConfirmed && localEventData.snapshot?.final_date && (
                             <div className="mb-6 p-4 bg-blue-50 border-2 border-blue-100 rounded-xl animate-in fade-in slide-in-from-top-4 duration-500">
                                 <div className="flex items-center gap-3">
                                     <div className="p-2 bg-blue-600 rounded-lg shadow-lg shadow-blue-200">
@@ -239,7 +251,7 @@ export function VoteForm({
                                     <div className="text-left">
                                         <p className="text-blue-900 font-black text-sm">일정이 확정되었습니다!</p>
                                         <p className="text-blue-700 text-base font-black">
-                                            {new Date(eventData.snapshot.final_date).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                            {new Date(localEventData.snapshot.final_date).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}
                                         </p>
                                     </div>
                                 </div>
