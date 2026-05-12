@@ -15,8 +15,26 @@ import { cn } from "@/lib/utils";
  * @param {boolean} props.isSelecting - Status representing if choice updating API call is running
  * @param {Function} props.onSelectNotice - Hook-injected callback to persist notice selection
  */
-export function NoticeSentTaskForm({ notice, isSelecting, onSelectNotice }) {
+export function NoticeSentTaskForm({ 
+    notice, 
+    isSelecting, 
+    onSelectNotice,
+    // Supporting direct flat props from BoardView task-feed
+    postId,
+    polite_content,
+    cheerful_content,
+    funny_content,
+    selected_ai_type
+}) {
     const [copiedType, setCopiedType] = useState(null);
+
+    const activeNotice = notice || {
+        event_id: postId,
+        polite_content,
+        cheerful_content,
+        funny_content,
+        selected_ai_type
+    };
 
     const handleCopy = async (text, type) => {
         if (!text) return;
@@ -37,28 +55,28 @@ export function NoticeSentTaskForm({ notice, isSelecting, onSelectNotice }) {
             title: "정중한 스타일",
             description: "사내 공문 및 진중한 격식에 적합",
             icon: <MessageSquare className="w-5 h-5 text-indigo-500" />,
-            content: notice?.polite_comment || notice?.polite_content,
+            content: activeNotice?.polite_comment || activeNotice?.polite_content,
         },
         {
             type: "cheerful",
             title: "발랄한 스타일",
             description: "친근하고 긍정적인 무드의 공지에 적합",
             icon: <Heart className="w-5 h-5 text-rose-500" />,
-            content: notice?.cheerful_comment || notice?.cheerful_content,
+            content: activeNotice?.cheerful_comment || activeNotice?.cheerful_content,
         },
         {
             type: "funny",
             title: "유쾌한 스타일",
             description: "위트 있고 재미있는 팀 분위기에 적합",
             icon: <Smile className="w-5 h-5 text-amber-500" />,
-            content: notice?.funny_comment || notice?.funny_content,
+            content: activeNotice?.funny_comment || activeNotice?.funny_content,
         }
     ];
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {cards.map((card) => {
-                const isSelected = notice?.selected_ai_type?.toUpperCase() === card.type.toUpperCase();
+                const isSelected = activeNotice?.selected_ai_type?.toUpperCase() === card.type.toUpperCase();
 
                 return (
                     <div

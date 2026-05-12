@@ -5,9 +5,11 @@ import { useUser } from "@/context/UserContext";
 import { NoticeForm } from "./NoticeForm";
 import { VoteView } from "./VoteView";
 import { TaskView } from "./TaskView";
+import { NoticeSentTaskForm } from "./forms/NoticeSentTaskForm";
 import { BoardCardSkeletonList } from "./BoardCardSkeleton";
 import { boardService } from "@/features/board/services/boardService";
 import { useSummary } from "@/features/board/hooks/useSummary";
+import { useSelectNotice } from "@/features/board/hooks/useSelectNotice";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +20,19 @@ export function BoardView() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { events: completedEvents, fetchCompletedEvents } = useSummary();
+    const { isSelecting, selectNotice } = useSelectNotice();
+
+    const handleSelectNotice = async (eventId, type) => {
+        try {
+            await selectNotice(eventId, type);
+            alert("공지 스타일이 최종 선택되었습니다.");
+            // Refetch posts to update selection state in the feed
+            const data = await boardService.getPosts();
+            setPosts(data);
+        } catch (err) {
+            alert(err.message || "공지 선택 업데이트에 실패했습니다.");
+        }
+    };
 
     // Parse ?admin=true parameter and enable admin/agent mode if requested
     useEffect(() => {
@@ -125,7 +140,8 @@ export function BoardView() {
             )}
 
             {posts.map(post => {
-                if (post.type !== "notice" && post.type !== "vote" && post.type !== "task") return null;
+                const isNoticeTask = post.type === "NOTICE_TASK" || post.type === "notice_task" || post.type === "NOTICE_SENT" || (post.type === "task" && post.status === "NOTICE_SENT");
+                if (post.type !== "notice" && post.type !== "vote" && post.type !== "task" && !isNoticeTask) return null;
 
                 return (
                     <div key={post.id} className="relative rounded-xl bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-sm hover:shadow-md transition-shadow">
@@ -144,11 +160,22 @@ export function BoardView() {
                                 onCloseVote={() => handleCloseVote(post.id)} 
                             />
                         )}
-                        {post.type === "task" && (
+                        {post.type === "task" && post.status !== "NOTICE_SENT" && (
                             <TaskView 
                                 post={post} 
                                 isAdminMode={isAdminMode} 
                                 onDelete={() => handleDelete(post.id)} 
+                            />
+                        )}
+                        {isNoticeTask && (
+                            <NoticeSentTaskForm 
+                                postId={post.id}
+                                polite_content={post.polite_content || post.polite_comment}
+                                cheerful_content={post.cheerful_content || post.cheerful_comment}
+                                funny_content={post.funny_content || post.funny_comment}
+                                selected_ai_type={post.selected_ai_type}
+                                isSelecting={isSelecting}
+                                onSelectNotice={(type) => handleSelectNotice(post.eventId || post.id, type)}
                             />
                         )}
                     </div>
