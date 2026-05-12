@@ -148,5 +148,20 @@ export const optionService = {
             console.error("Option API Error:", error);
             return "추천 결과를 생성하는 과정에서 오류가 발생했습니다.";
         }
+    },
+    
+    /**
+     * 현재 그룹의 활성화된 차량배차 투표가 있는지 조회합니다.
+     */
+    async getActiveCarDispatchVote() {
+        try {
+            const response = await apiClient.get('/api/v1/car-dispatch/active-vote');
+            if (!response.ok) return null;
+            const result = await response.json();
+            return result.data || null;
+        } catch (error) {
+            console.error("fetch active car dispatch vote error:", error);
+            return null;
+        }
     }
 };

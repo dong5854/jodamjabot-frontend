@@ -8,6 +8,7 @@ import { SnackForm, snackConfig } from "./forms/SnackForm";
 import { RandomForm, randomConfig } from "./forms/RandomForm";
 import { LuckyDrawForm, luckyDrawConfig } from "./forms/LuckyDrawForm";
 import { CarDispatchForm, carDispatchConfig } from "./forms/CarDispatchForm";
+import { CarDispatchVoteEmbed, carDispatchVoteEmbedConfig } from "./forms/CarDispatchVoteEmbed";
 import { CafeVoteEmbed, cafeVoteEmbedConfig } from "./forms/CafeVoteEmbed";
 import { useOptionForm } from "../hooks/useOptionForm";
 
@@ -19,7 +20,7 @@ const THEME_REGISTRY = {
     snack: { Component: SnackForm, ...snackConfig },
     random: { Component: RandomForm, ...randomConfig },
     lucky_draw: { Component: LuckyDrawForm, ...luckyDrawConfig },
-    car_dispatch: { Component: CarDispatchForm, ...carDispatchConfig },
+    car_dispatch: { Component: CarDispatchVoteEmbed, ...carDispatchVoteEmbedConfig },
     cafe_vote: { Component: CafeVoteEmbed, ...cafeVoteEmbedConfig },
 };
 
