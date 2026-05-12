@@ -49,6 +49,8 @@ function adaptBoardItem(item) {
       options,
       category: item.payload?.category ?? null,
       eventId: item.payload?.event?.id ?? item.payload?.event_id ?? item.payload?.event?.event_id ?? null,
+      threadId: item.payload?.event?.thread_id ?? item.payload?.thread_id ?? null,
+      nextNode: item.payload?.event?.stage ?? item.payload?.event?.status_code ?? item.payload?.next_node ?? null,
       allowAddOption: !!item.payload?.allow_add_option,
       allowMultipleChoice: !!item.payload?.allow_multiple_choice,
     };
@@ -81,7 +83,9 @@ function adaptBoardItem(item) {
       cheerful_content: item.cheerful_content ?? item.payload?.cheerful_content ?? item.payload?.cheerful_comment ?? null,
       funny_content: item.funny_content ?? item.payload?.funny_content ?? item.payload?.funny_comment ?? null,
       selected_ai_type: item.selected_ai_type ?? item.payload?.selected_ai_type ?? null,
-      eventId: item.event_id ?? item.payload?.event_id ?? null,
+      eventId: item.event_id ?? item.payload?.event_id ?? item.payload?.id ?? null,
+      threadId: item.payload?.thread_id ?? null,
+      nextNode: item.payload?.next_node ?? null,
     };
   }
 
@@ -141,7 +145,8 @@ export const boardService = {
    * @returns {Promise<object>}
    */
   async submitVote(postId, optionId, userId) {
-    const res = await apiClient.post(`/api/v1/votes/${postId}/submit`, {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const res = await apiClient.post(`/api/v1/votes/${rawId}/submit`, {
       option_id: optionId,
       user_id: userId,
     });
@@ -163,7 +168,8 @@ export const boardService = {
    * @returns {Promise<{ id:number, label:string, votes:number }[]>}
    */
   async addVoteOption(postId, { adderId, title }) {
-    const res = await apiClient.post(`/api/v1/votes/${postId}/options`, {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const res = await apiClient.post(`/api/v1/votes/${rawId}/options`, {
       adder_id: adderId,
       title,
     });
@@ -199,7 +205,8 @@ export const boardService = {
    * @returns {Promise<object>}
    */
   async closeVote(postId) {
-    const res = await apiClient.post(`/api/v1/votes/${postId}/close`);
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const res = await apiClient.post(`/api/v1/votes/${rawId}/close`);
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
       const error = new Error(errBody.message || "투표 종료에 실패했습니다.");
@@ -240,8 +247,9 @@ export const boardService = {
    * @returns {Promise<object>} 배차 결과 데이터
    */
   async playCarDispatch(postId) {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
     const res = await apiClient.post("/api/v1/car-dispatch/play", {
-      vote_id: postId,
+      vote_id: Number(rawId),
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));

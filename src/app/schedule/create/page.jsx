@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { useEvent } from "@/context/EventContext";
 import { useUser } from "@/context/UserContext";
 import { AlertCircle, Terminal } from "lucide-react";
+import { WorkflowDebugMonitor } from "@/components/debug/WorkflowDebugMonitor";
 
 export default function ScheduleCreatePage() {
   const router = useRouter();
@@ -233,38 +234,14 @@ export default function ScheduleCreatePage() {
           <div className="absolute -top-24 -right-24 w-48 h-48 bg-brand-green/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-brand-yellow/10 rounded-full blur-3xl pointer-events-none" />
           
-          {/* Debug Monitor (Stage 1 Requirement) */}
-          <div className="mb-6 p-4 bg-gray-900/5 border border-gray-900/10 rounded-2xl overflow-hidden relative group">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
-                <Terminal className="w-3 h-3" />
-                Workflow Debug Monitor
-              </span>
-              <span className={cn("px-1.5 py-0.5 rounded text-[9px] font-bold transition-colors duration-500", stageInfo.color)}>
-                {stageInfo.label}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-              <div className="space-y-0.5">
-                <p className="text-[9px] text-gray-400 font-bold uppercase">Event ID</p>
-                <p className="text-xs font-mono text-gray-700">{eventData.id || "-"}</p>
-              </div>
-              <div className="space-y-0.5">
-                <p className="text-[9px] text-gray-400 font-bold uppercase">Thread ID</p>
-                <p className="text-xs font-mono text-gray-700 truncate">{eventData.thread_id || "-"}</p>
-              </div>
-              <div className="space-y-0.5">
-                <p className="text-[9px] text-gray-400 font-bold uppercase">Status</p>
-                <p className="text-xs font-bold text-brand-green">{eventData.status_code || "PENDING"}</p>
-              </div>
-              <div className="space-y-0.5">
-                <p className="text-[9px] text-gray-400 font-bold uppercase">Next Node</p>
-                <p className="text-xs font-bold text-orange-500">{eventData.next_node || "stage2_extract_candidates"}</p>
-              </div>
-            </div>
-            {/* Animated Glow */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-brand-green/5 rounded-full blur-2xl group-hover:bg-brand-green/10 transition-colors" />
-          </div>
+          {/* Workflow Debug Monitor */}
+          <WorkflowDebugMonitor 
+            eventId={eventData.id}
+            threadId={eventData.thread_id}
+            status={eventData.status_code}
+            nextNode={eventData.next_node || "stage2_extract_candidates"}
+            stageInfo={stageInfo}
+          />
 
           {step === 1 && (
             <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
