@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Trash2, StopCircle, CheckSquare, Terminal, Calendar } from "lucide-react";
@@ -11,7 +11,7 @@ import { useUser } from "@/context/UserContext";
 import { STAGE_MAP } from "@/context/EventContext";
 import { scheduleApiService } from "@/features/chat/services/scheduleApiService";
 
-export function ScheduleVoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
+export function ScheduleVoteForm({ post, index = 0, isAdminMode, onDelete, onCloseVote }) {
     const { userId } = useUser();
 
     // [EID Debug] 투표 데이터에서 Event ID 추출 (방어적 로직)
@@ -29,22 +29,47 @@ export function ScheduleVoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
         status_code: "CREATED"
     });
 
+    // 중복 호출 방지를 위한 플래그 및 캐시
+    const isFetching = useRef(false);
+    const lastFetchedEid = useRef(null);
+
     // 이벤트 상태 동기화 (Stage 3a 대응)
     const syncEventStatus = useCallback(async () => {
-        if (extractedEventId) {
-            try {
-                const event = await scheduleApiService.getEvent(extractedEventId);
-                if (event) {
-                    setLocalEventData({
-                        id: event.id || event.event_id,
-                        status_code: event.status_code || "CREATED"
-                    });
-                }
-            } catch (err) {
-                console.error("Failed to sync event status in ScheduleVoteForm:", err);
+        // [Guard] 요청 중복 차단 및 전역 중단 확인
+        if (isFetching.current || !extractedEventId || boardService.getIsSyncAborted()) return;
+        
+        // [Cache] 이미 동일한 EID로 데이터를 가져왔다면 스킵
+        if (lastFetchedEid.current === extractedEventId && localEventData.id) return;
+
+        isFetching.current = true;
+        try {
+            // [Queue] 순차 대기열 구현 (인덱스 기반 지연)
+            // 각 컴포넌트가 자신의 순서에 맞춰 300ms 간격으로 실행됨
+            const queueDelay = index * 300;
+            await new Promise(resolve => setTimeout(resolve, queueDelay));
+
+            // [Double Check] 대기 중 다른 요청에서 에러가 발생했는지 재확인
+            if (boardService.getIsSyncAborted()) return;
+
+            const event = await scheduleApiService.getEvent(extractedEventId);
+            if (event) {
+                setLocalEventData({
+                    id: event.id || event.event_id,
+                    status_code: event.status_code || "CREATED"
+                });
+                lastFetchedEid.current = extractedEventId;
             }
+        } catch (err) {
+            console.error("!!! [NETWORK ERROR DETAILS] Failed to sync event status:", err);
+            // 500 에러 발생 시 전역 중단 플래그 활성화
+            if (err.status === 500) {
+                boardService.setSyncAborted(true);
+            }
+            alert("일부 이벤트 정보를 불러올 수 없습니다. 네트워크 상태를 확인하세요.");
+        } finally {
+            isFetching.current = false;
         }
-    }, [extractedEventId]);
+    }, [extractedEventId, index, localEventData.id]);
 
     useEffect(() => {
         syncEventStatus();
@@ -106,6 +131,19 @@ export function ScheduleVoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
         }
     };
 
+    const handleCloseVoteLocal = async () => {
+        if (!onCloseVote || isSubmitting) return;
+        setIsSubmitting(true);
+        try {
+            await onCloseVote(post.id);
+        } catch (err) {
+            console.error("Failed to close vote in ScheduleVoteForm:", err);
+            alert(err?.message || "투표 종료 중 오류가 발생했습니다.");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     return (
         <Card className="overflow-hidden border-0 h-full w-full rounded-[10px] bg-white flex flex-col">
             <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
@@ -132,7 +170,7 @@ export function ScheduleVoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
                                 <Button 
                                     variant="outline" 
                                     size="sm" 
-                                    onClick={onCloseVote}
+                                    onClick={handleCloseVoteLocal}
                                     className="h-7 text-xs border-orange-200 text-orange-600 hover:bg-orange-50 hover:text-orange-700"
                                 >
                                     <StopCircle className="w-3 h-3 mr-1" />
@@ -165,6 +203,14 @@ export function ScheduleVoteForm({ post, isAdminMode, onDelete, onCloseVote }) {
                 <CardDescription className="text-sm text-gray-500">
                     작성자: {post.author}
                 </CardDescription>
+                {!post.isActive && localEventData.status_code !== "DATE_CONFIRMED" && (
+                    <div className="mt-2 p-2 bg-red-50 border border-red-100 rounded-md flex items-center gap-2 animate-pulse">
+                        <Terminal className="w-3.5 h-3.5 text-red-500" />
+                        <span className="text-[11px] font-bold text-red-600">
+                            상태 전이 오류: 서버 부하로 인해 처리가 지연 중입니다.
+                        </span>
+                    </div>
+                )}
             </CardHeader>
             <CardContent className="pt-4 pb-6 flex-grow">
                 <p className="text-gray-700 text-sm whitespace-pre-wrap leading-relaxed">{post.content}</p>
