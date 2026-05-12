@@ -40,7 +40,7 @@ export const noticeSelectionService = {
      */
     async selectNoticeType(eventId, selectedType) {
         const res = await apiClient.patch(`/api/v1/events/${eventId}/notices/select`, {
-            selected_type: selectedType
+            selected_ai_type: selectedType.toUpperCase()
         });
         if (!res.ok) {
             const errBody = await res.json().catch(() => ({}));

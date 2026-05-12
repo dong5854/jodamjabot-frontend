@@ -67,6 +67,24 @@ function adaptBoardItem(item) {
     return { ...base, content: item.payload?.event_name ?? "" };
   }
 
+  if (
+    item.type === "task" ||
+    item.type === "notice_task" ||
+    item.type === "notice_sent" ||
+    item.type === "NOTICE_TASK" ||
+    item.type === "NOTICE_SENT"
+  ) {
+    return {
+      ...base,
+      status: item.status ?? item.payload?.status ?? null,
+      polite_content: item.polite_content ?? item.payload?.polite_content ?? item.payload?.polite_comment ?? null,
+      cheerful_content: item.cheerful_content ?? item.payload?.cheerful_content ?? item.payload?.cheerful_comment ?? null,
+      funny_content: item.funny_content ?? item.payload?.funny_content ?? item.payload?.funny_comment ?? null,
+      selected_ai_type: item.selected_ai_type ?? item.payload?.selected_ai_type ?? null,
+      eventId: item.event_id ?? item.payload?.event_id ?? null,
+    };
+  }
+
   return base;
 }
 
@@ -89,6 +107,29 @@ export const boardService = {
     const json = await res.json();
     const items = json?.data?.items ?? [];
     return items.map(adaptBoardItem);
+  },
+
+  /**
+   * 단건 게시글 상세 조회
+   * @param {number|string} postId 게시글 ID
+   * @param {string} [type] 도메인 분류 (vote/event/task 등)
+   * @returns {Promise<object>} BoardView post 객체.
+   */
+  async getPostDetail(postId, type) {
+    let url = `/api/v1/board/posts/${postId}`;
+    if (type) {
+      url += `?type=${encodeURIComponent(type)}`;
+    }
+    const res = await apiClient.get(url);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || `게시글 상세 조회 실패 (HTTP ${res.status})`);
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    const json = await res.json();
+    return adaptBoardItem(json?.data);
   },
 
   /**
