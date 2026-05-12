@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Send, Clock, Trash2, Utensils } from "lucide-react";
 import { FormInput, FormSelect } from "@/components/common/FormControls";
 import { cn } from "@/lib/utils";
+import { WorkflowDebugMonitor } from "@/components/debug/WorkflowDebugMonitor";
+import { STAGE_MAP } from "@/context/EventContext";
 
 export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
     const statusConfig = { text: "메뉴 선택 대기", bg: "bg-orange-100", color: "text-orange-600" };
@@ -52,6 +54,15 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
             </CardHeader>
             
             <CardContent className="pt-5 pb-8 flex-grow relative">
+                {isAdminMode && (
+                    <WorkflowDebugMonitor 
+                        eventId={post.eventId}
+                        threadId={post.threadId}
+                        status={post.status}
+                        nextNode={post.nextNode}
+                        stageInfo={STAGE_MAP[post.status] || STAGE_MAP.PENDING}
+                    />
+                )}
                 <div className="space-y-4">
                     <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded-md mb-4 border border-gray-100">
                         <Utensils className="inline-block w-4 h-4 mr-2 text-orange-500 mb-0.5" />

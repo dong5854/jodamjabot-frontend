@@ -14,7 +14,8 @@ export const recommendService = {
    * 3단계-1: 날씨 조회
    */
   getWeather: async (date, eventId) => {
-    const res = await apiClient.get(`/api/v1/weather?date=${date}&event_id=${eventId}`);
+    const rawId = String(eventId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const res = await apiClient.get(`/api/v1/weather?date=${date}&event_id=${rawId}`);
     return res.json();
   },
   
@@ -23,9 +24,10 @@ export const recommendService = {
    * POST /api/v1/recommend/dinner?event_id={event_id}
    */
   getRecommendation: async (eventId, payload) => {
+    const rawId = String(eventId).replace(/^(vote_|task_|notice_|event_)/, "");
     // 백엔드는 POST 요청 및 Request Body를 요구하므로 payload와 함께 전송합니다.
     const res = await apiClient.post(
-      `http://localhost:8000/api/v1/recommend/dinner?event_id=${eventId}`,
+      `/api/v1/recommend/dinner?event_id=${rawId}`,
       payload
     );
     return res.json();
@@ -36,8 +38,9 @@ export const recommendService = {
    * POST /api/v1/select-menu?event_id={event_id}&selected_menu={menu}
    */
   selectMenu: async (eventId, menu) => {
+    const rawId = String(eventId).replace(/^(vote_|task_|notice_|event_)/, "");
     const res = await apiClient.post(
-      `/api/v1/select-menu?event_id=${eventId}&selected_menu=${encodeURIComponent(menu)}`,
+      `/api/v1/select-menu?event_id=${rawId}&selected_menu=${encodeURIComponent(menu)}`,
       {}
     );
     return res.json();

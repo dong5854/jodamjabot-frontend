@@ -86,7 +86,7 @@ export function CarDispatchVoteEmbed({ onMessage, formData, onChange, isLoading:
 
             <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-4">
                 <p className="text-xs text-gray-600 font-medium leading-relaxed">
-                    "{activeVote.title}"에 참여해 주세요. 투표 결과에 따라 차량 배차가 결정됩니다.
+                    &quot;{activeVote.title}&quot;에 참여해 주세요. 투표 결과에 따라 차량 배차가 결정됩니다.
                 </p>
 
                 <div className="space-y-2.5">
