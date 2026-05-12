@@ -180,7 +180,7 @@ export function VoteForm({
 
     return (
         <>
-            <Card className="overflow-hidden border-0 h-full w-full rounded-[10px] bg-white flex flex-col">
+            <Card className="h-full w-full ] flex flex-col border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
                 {/* Workflow Debug Monitor (Stage 1 Requirement) */}
                 <div className="px-4 py-2 bg-gray-900 border-b border-gray-800 flex items-center justify-between">
                     <div className="flex items-center gap-3">

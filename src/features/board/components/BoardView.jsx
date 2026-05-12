@@ -6,6 +6,7 @@ import { NoticeForm } from "./NoticeForm";
 import { VoteView } from "./VoteView";
 import { TaskView } from "./TaskView";
 import { NoticeSentTaskForm } from "./forms/NoticeSentTaskForm";
+import { PendingEventCard } from "./PendingEventCard";
 import { BoardCardSkeletonList } from "./BoardCardSkeleton";
 import { boardService } from "@/features/board/services/boardService";
 import { useSummary } from "@/features/board/hooks/useSummary";
@@ -109,88 +110,75 @@ export function BoardView() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
             {isAdminMode && completedEvents.length > 0 && (
-                <div className="space-y-4">
-                    <h3 className="text-sm font-bold text-brand-green">대기 중인 완료 행사 ({completedEvents.length}건)</h3>
+                <div className="flex flex-col gap-4 p-5 bg-brand-green/5 rounded-2xl border border-brand-green/10">
+                    <h3 className="text-sm font-bold text-brand-green flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-brand-green animate-pulse"></span>
+                        대기 중인 완료 행사 ({completedEvents.length}건)
+                    </h3>
                     <div className="grid grid-cols-1 gap-4">
                         {completedEvents.map((event) => (
-                            <Card key={event.id} className="bg-white border border-brand-green/20 shadow-sm hover:shadow-md transition-shadow">
-                                <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                                    <div className="space-y-2">
-                                        <h4 className="text-base font-bold text-gray-900">{event.event_name || event.title}</h4>
-                                        <div className="flex flex-wrap items-center gap-2.5 text-xs text-gray-600">
-                                            <span className="flex items-center gap-1 bg-gray-50 border border-gray-150 px-2 py-0.5 rounded">
-                                                <Calendar className="w-3.5 h-3.5 text-brand-green" />
-                                                {event.final_date || "미정"}
-                                            </span>
-                                            <span className="flex items-center gap-1 bg-gray-50 border border-gray-150 px-2 py-0.5 rounded">
-                                                <MapPin className="w-3.5 h-3.5 text-brand-green" />
-                                                {event.final_restaurant || "미정"}
-                                            </span>
-                                            <span className="flex items-center gap-1 bg-gray-50 border border-gray-150 px-2 py-0.5 rounded">
-                                                <Utensils className="w-3.5 h-3.5 text-brand-green" />
-                                                {event.meal_type === "LUNCH" ? "점심" : "저녁"}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <Button
-                                        onClick={() => router.push(`/events/${event.id}/notices`)}
-                                        className="sm:self-center shrink-0 bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-95 text-white shadow font-bold text-xs px-4 py-2 h-9 rounded-md flex items-center gap-1.5 transition-all active:scale-[0.98]"
-                                    >
-                                        <Wand2 className="w-3.5 h-3.5" />
-                                        AI 공지 생성하기
-                                    </Button>
-                                </CardContent>
-                            </Card>
+                            <PendingEventCard key={event.id} event={event} />
                         ))}
                     </div>
                 </div>
             )}
 
-            {posts.map((post, idx) => {
+            <div className="flex flex-col gap-6">
+                {posts.map((post, idx) => {
                 const isNoticeTask = post.type === "NOTICE_TASK" || post.type === "notice_task" || post.type === "NOTICE_SENT" || (post.type === "task" && post.status === "NOTICE_SENT");
                 if (post.type !== "notice" && post.type !== "vote" && post.type !== "task" && !isNoticeTask) return null;
 
+                // 일반 사용자에게는 메뉴 추천, 식당 검색 태스크 폼이 렌더링되지 않으므로 (return null)
+                // 껍데기 래퍼(그라데이션 테두리)가 남아서 선처럼 보이는 현상을 방지하기 위해 여기서 미리 거름
+                if (!isAdminMode && post.type === "task" && (post.status === "MENU_REC" || post.status === "REST_SEARCH")) {
+                    return null;
+                }
+
                 return (
-                    <div key={post.id} className="relative rounded-xl bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-sm hover:shadow-md transition-shadow">
-                        {post.type === "notice" && (
-                            <NoticeForm 
-                                post={post} 
-                                isAdminMode={isAdminMode} 
-                                onDelete={() => handleDelete(post.id)} 
-                            />
-                        )}
-                        {post.type === "vote" && (
-                            <VoteView 
-                                post={post} 
-                                index={idx}
-                                isAdminMode={isAdminMode} 
-                                onDelete={() => handleDelete(post.id)} 
-                                onCloseVote={() => handleCloseVote(post.id)} 
-                            />
-                        )}
-                        {post.type === "task" && post.status !== "NOTICE_SENT" && (
-                            <TaskView 
-                                post={post} 
-                                isAdminMode={isAdminMode} 
-                                onDelete={() => handleDelete(post.id)} 
-                            />
-                        )}
-                        {isNoticeTask && (
-                            <NoticeSentTaskForm 
-                                postId={post.id}
-                                polite_content={post.polite_content || post.polite_comment}
-                                cheerful_content={post.cheerful_content || post.cheerful_comment}
-                                funny_content={post.funny_content || post.funny_comment}
-                                selected_ai_type={post.selected_ai_type}
-                                isSelecting={isSelecting}
-                                onSelectNotice={(type) => handleSelectNotice(post.eventId || post.id, type)}
-                            />
-                        )}
+                    <div key={post.id} className="relative flex flex-col rounded-xl bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-sm hover:shadow-md transition-shadow">
+                        {/* 내부 카드의 디자인(배경색, 라운딩, 오버플로우)을 일괄 통제하는 공통 래퍼 */}
+                        <div className="flex-1 flex flex-col bg-white rounded-[10px] overflow-hidden w-full h-full relative">
+                            {post.type === "notice" && (
+                                <NoticeForm 
+                                    post={post} 
+                                    isAdminMode={isAdminMode} 
+                                    onDelete={() => handleDelete(post.id)} 
+                                />
+                            )}
+                            {post.type === "vote" && (
+                                <VoteView 
+                                    post={post} 
+                                    index={idx}
+                                    isAdminMode={isAdminMode} 
+                                    onDelete={() => handleDelete(post.id)} 
+                                    onCloseVote={() => handleCloseVote(post.id)} 
+                                />
+                            )}
+                            {post.type === "task" && post.status !== "NOTICE_SENT" && (
+                                <TaskView 
+                                    post={post} 
+                                    isAdminMode={isAdminMode} 
+                                    onDelete={() => handleDelete(post.id)} 
+                                />
+                            )}
+                            {isNoticeTask && (
+                                <NoticeSentTaskForm 
+                                    postId={post.id}
+                                    polite_content={post.polite_content || post.polite_comment}
+                                    cheerful_content={post.cheerful_content || post.cheerful_comment}
+                                    funny_content={post.funny_content || post.funny_comment}
+                                    selected_ai_type={post.selected_ai_type}
+                                    isSelecting={isSelecting}
+                                    onSelectNotice={(type) => handleSelectNotice(post.eventId || post.id, type)}
+                                />
+                            )}
+                        </div>
                     </div>
                 );
             })}
+            </div>
             
             {posts.length === 0 && (
                 <div className="text-center py-12 text-gray-400 border-2 border-dashed border-gray-200 rounded-lg">

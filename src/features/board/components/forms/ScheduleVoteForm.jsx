@@ -145,13 +145,13 @@ export function ScheduleVoteForm({ post, index = 0, isAdminMode, onDelete, onClo
     };
 
     return (
-        <Card className="overflow-hidden border-0 h-full w-full rounded-[10px] bg-white flex flex-col">
+        <Card className="h-full w-full ] flex flex-col border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
             <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <span className="flex items-center text-xs font-semibold px-2 py-1 bg-brand-green/10 text-brand-green rounded-md">
-                            <CheckSquare className="w-3 h-3 mr-1" />
-                            투표
+                            <Calendar className="w-3 h-3 mr-1" />
+                            일정투표
                         </span>
                         {extractedEventId && (
                             <span className="flex items-center text-[10px] font-mono font-bold px-2 py-1 bg-gray-900 text-gray-100 rounded-md shadow-sm">

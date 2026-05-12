@@ -122,7 +122,7 @@ function NoticeCard({ title, description, content, index, copiedIndex, onCopy })
   const isCopied = copiedIndex === index;
   
   return (
-    <Card className="flex flex-col h-full hover:shadow-md transition-shadow">
+    <Card className="flex flex-col h-full hover:shadow-md transition-shadow border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
       <CardHeader className="pb-3 border-b border-gray-50 bg-gray-50/50">
         <div className="flex justify-between items-start">
           <div>

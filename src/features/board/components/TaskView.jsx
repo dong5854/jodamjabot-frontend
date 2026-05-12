@@ -21,7 +21,7 @@ export function TaskView({ post, isAdminMode, onDelete }) {
         default:
             // Fallback for unhandled statuses
             return (
-                <Card className="overflow-hidden border-0 h-full w-full rounded-[10px] bg-white flex flex-col relative">
+                <Card className="h-full w-full ] flex flex-col relative border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
                     <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
                         <div className="flex items-center justify-between mb-2">
                             <span className={cn("text-xs font-bold px-2.5 py-1 rounded-md bg-gray-100 text-gray-500")}>

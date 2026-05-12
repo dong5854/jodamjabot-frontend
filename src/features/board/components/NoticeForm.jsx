@@ -46,7 +46,7 @@ export function NoticeForm({ post, isAdminMode, onDelete }) {
     };
 
     return (
-        <Card className="overflow-hidden border-0 h-full w-full rounded-[10px] bg-white flex flex-col">
+        <Card className="h-full w-full ] flex flex-col border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
             <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { 
     Loader2, Send, Clock, Trash2, MapPin, Check, ExternalLink, 
-    Plus, Minus, RotateCcw, Utensils 
+    Plus, Minus, RotateCcw, Utensils, PauseCircle, Wand2
 } from "lucide-react";
 import { apiClient } from "@/lib/apiClient";
 import { FormInput } from "@/components/common/FormControls";
@@ -221,10 +221,11 @@ export function RestSearchTaskForm({ post, isAdminMode, onDelete }) {
     if (!isAdminMode) return null;
 
     return (
-        <Card className="overflow-hidden border-0 h-full w-full rounded-[10px] bg-white flex flex-col relative shadow-sm">
+        <Card className="h-full w-full ] flex flex-col relative border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
             <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
                 <div className="flex items-center justify-between mb-2">
-                    <span className={cn("text-xs font-bold px-2.5 py-1 rounded-md", statusConfig.bg, statusConfig.color)}>
+                    <span className={cn("text-xs font-bold px-2.5 py-1 rounded-md flex items-center", statusConfig.bg, statusConfig.color)}>
+                        <PauseCircle className="w-3.5 h-3.5 mr-1" />
                         {statusConfig.text}
                     </span>
                     <div className="flex items-center gap-2">
@@ -320,6 +321,25 @@ export function RestSearchTaskForm({ post, isAdminMode, onDelete }) {
                                         지역 추가
                                     </Button>
                                 )}
+                            </div>
+                            
+                            <div className="flex justify-end mt-6 pt-2">
+                                <Button 
+                                    onClick={handleRecommendSubmit}
+                                    disabled={isLoading}
+                                    className="bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white border-0 w-full sm:w-auto min-w-[160px] h-auto py-2.5 px-4 shadow-md text-sm font-bold transition-opacity"
+                                >
+                                    {isLoading ? (
+                                        <div className="flex items-center justify-center w-full">
+                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <Wand2 className="w-4 h-4 mr-2" />
+                                            <span>AI 식당 추천받기</span>
+                                        </>
+                                    )}
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -445,37 +465,28 @@ export function RestSearchTaskForm({ post, isAdminMode, onDelete }) {
                                 </div>
                             )}
                         </div>
+
+                        <div className="flex justify-end mt-6 pt-2">
+                            <Button 
+                                onClick={handleFinalConfirm}
+                                disabled={isLoading || selectedItems.length === 0}
+                                className="bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white border-0 w-full sm:w-auto min-w-[160px] h-auto py-2.5 px-4 shadow-md text-sm font-bold transition-opacity"
+                            >
+                                {isLoading ? (
+                                    <div className="flex items-center justify-center w-full">
+                                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <Check className="w-4 h-4 mr-2" />
+                                        <span>선택 완료 및 투표 생성</span>
+                                    </>
+                                )}
+                            </Button>
+                        </div>
                     </div>
                 )}
             </CardContent>
-
-            <div className="absolute bottom-6 right-6 z-20">
-                <button
-                    onClick={step === "INPUT" ? handleRecommendSubmit : handleFinalConfirm}
-                    disabled={isLoading || (step === "REVIEW" && selectedItems.length === 0)}
-                    className={cn(
-                        "relative w-14 h-14 rounded-full",
-                        "bg-gradient-to-br from-brand-green to-emerald-500 flex items-center justify-center",
-                        "transition-all shadow-[0_8px_20px_-4px_rgba(34,197,94,0.4)]",
-                        isLoading ? "opacity-50 cursor-not-allowed scale-95" : "hover:scale-110 active:scale-95 cursor-pointer"
-                    )}
-                >
-                    {!isLoading && (
-                        <div className="absolute inset-0 rounded-full bg-brand-yellow/30 animate-gentle-ping"></div>
-                    )}
-                    {isLoading ? (
-                        <Loader2 className="w-6 h-6 text-white relative z-10 animate-spin" />
-                    ) : (
-                        step === "INPUT" ? (
-                            <Send className="w-5 h-5 text-white ml-0.5 relative z-10" />
-                        ) : (
-                            <div className="flex items-center justify-center text-white relative z-10">
-                                <Check className="w-6 h-6" />
-                            </div>
-                        )
-                    )}
-                </button>
-            </div>
         </Card>
     );
 }
