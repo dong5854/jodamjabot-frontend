@@ -170,7 +170,7 @@ function CommentCard({ title, description, content, index, copiedIndex, onCopy }
     const isCopied = copiedIndex === index;
     
     return (
-        <Card className="flex flex-col h-full bg-white shadow-sm hover:shadow-md transition-shadow overflow-hidden border-gray-200">
+        <Card className="flex flex-col h-full hover:shadow-md transition-shadow border-gray-200 border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
             <CardHeader className="pb-3 border-b border-gray-50 bg-gradient-to-br from-brand-green/10 to-transparent py-3 px-4">
                 <div className="flex justify-between items-start gap-2">
                     <div>

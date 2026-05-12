@@ -161,7 +161,7 @@ export function CafeInputCard({ isLoading, onSubmit }) {
   };
 
   return (
-    <Card className="border border-gray-100 shadow-sm">
+    <Card className="border border-gray-100 border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
       <CardHeader className="pb-3 border-b border-gray-100">
         <CardTitle className="text-base text-gray-800 flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-brand-green" />
@@ -303,7 +303,7 @@ export function PreviewSection({ cafe, eligibleUsers, isCreatingVote, onCreateVo
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
       {/* 왼쪽: 메뉴 미리보기 */}
-      <Card className="border border-gray-100 shadow-sm lg:col-span-3">
+      <Card className="border border-gray-100 lg:col-span-3 border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
         <CardHeader className="pb-3 border-b border-gray-100">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base text-gray-800 flex items-center gap-2">
@@ -367,7 +367,7 @@ export function PreviewSection({ cafe, eligibleUsers, isCreatingVote, onCreateVo
       </Card>
 
       {/* 오른쪽: 투표 설정 */}
-      <Card className="border border-gray-100 shadow-sm lg:col-span-2">
+      <Card className="border border-gray-100 lg:col-span-2 border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
         <CardHeader className="pb-3 border-b border-gray-100">
           <CardTitle className="text-base text-gray-800 flex items-center gap-2">
             <Vote className="w-4 h-4 text-brand-green" />
@@ -656,7 +656,7 @@ function EmptyMenu() {
 
 export function SuccessCard({ vote, cafe, onReset }) {
   return (
-    <Card className="border border-brand-green/30 shadow-sm bg-gradient-to-br from-white to-green-50/40">
+    <Card className="border border-brand-green/30 bg-gradient-to-br from-white to-green-50/40 border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
       <CardContent className="pt-6 pb-6">
         <div className="flex flex-col md:flex-row md:items-center gap-4">
           <div className="shrink-0 w-12 h-12 rounded-full bg-brand-green/15 flex items-center justify-center text-brand-green">
