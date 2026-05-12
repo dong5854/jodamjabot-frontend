@@ -10,6 +10,8 @@ import {
 import { apiClient } from "@/lib/apiClient";
 import { FormInput } from "@/components/common/FormControls";
 import { cn } from "@/lib/utils";
+import { WorkflowDebugMonitor } from "@/components/debug/WorkflowDebugMonitor";
+import { STAGE_MAP } from "@/context/EventContext";
 
 export function RestSearchTaskForm({ post, isAdminMode, onDelete }) {
     const statusConfig = { text: "식당 후보 선택 대기", bg: "bg-blue-100", color: "text-blue-600" };
@@ -247,6 +249,15 @@ export function RestSearchTaskForm({ post, isAdminMode, onDelete }) {
             </CardHeader>
             
             <CardContent className="pt-5 pb-8 flex-grow overflow-y-auto max-h-[550px] custom-scrollbar">
+                {isAdminMode && (
+                    <WorkflowDebugMonitor 
+                        eventId={post.eventId}
+                        threadId={post.threadId}
+                        status={post.status}
+                        nextNode={post.nextNode}
+                        stageInfo={STAGE_MAP[post.status] || STAGE_MAP.PENDING}
+                    />
+                )}
                 {error && (
                     <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-100 text-xs text-red-600 flex items-start gap-2 animate-in fade-in slide-in-from-top-1">
                         <span className="mt-0.5">⚠️</span>

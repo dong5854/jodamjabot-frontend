@@ -49,6 +49,8 @@ function adaptBoardItem(item) {
       options,
       category: item.payload?.category ?? null,
       eventId: item.payload?.event?.id ?? item.payload?.event_id ?? item.payload?.event?.event_id ?? null,
+      threadId: item.payload?.event?.thread_id ?? item.payload?.thread_id ?? null,
+      nextNode: item.payload?.event?.stage ?? item.payload?.event?.status_code ?? item.payload?.next_node ?? null,
       allowAddOption: !!item.payload?.allow_add_option,
       allowMultipleChoice: !!item.payload?.allow_multiple_choice,
     };
@@ -65,6 +67,26 @@ function adaptBoardItem(item) {
 
   if (item.type === "event") {
     return { ...base, content: item.payload?.event_name ?? "" };
+  }
+
+  if (
+    item.type === "task" ||
+    item.type === "notice_task" ||
+    item.type === "notice_sent" ||
+    item.type === "NOTICE_TASK" ||
+    item.type === "NOTICE_SENT"
+  ) {
+    return {
+      ...base,
+      status: item.status ?? item.payload?.status ?? null,
+      polite_content: item.polite_content ?? item.payload?.polite_content ?? item.payload?.polite_comment ?? null,
+      cheerful_content: item.cheerful_content ?? item.payload?.cheerful_content ?? item.payload?.cheerful_comment ?? null,
+      funny_content: item.funny_content ?? item.payload?.funny_content ?? item.payload?.funny_comment ?? null,
+      selected_ai_type: item.selected_ai_type ?? item.payload?.selected_ai_type ?? null,
+      eventId: item.event_id ?? item.payload?.event_id ?? item.payload?.id ?? null,
+      threadId: item.payload?.thread_id ?? null,
+      nextNode: item.payload?.next_node ?? null,
+    };
   }
 
   return base;
@@ -100,6 +122,29 @@ export const boardService = {
   },
 
   /**
+   * 단건 게시글 상세 조회
+   * @param {number|string} postId 게시글 ID
+   * @param {string} [type] 도메인 분류 (vote/event/task 등)
+   * @returns {Promise<object>} BoardView post 객체.
+   */
+  async getPostDetail(postId, type) {
+    let url = `/api/v1/board/posts/${postId}`;
+    if (type) {
+      url += `?type=${encodeURIComponent(type)}`;
+    }
+    const res = await apiClient.get(url);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const error = new Error(errBody.message || `게시글 상세 조회 실패 (HTTP ${res.status})`);
+      error.status = res.status;
+      error.details = errBody;
+      throw error;
+    }
+    const json = await res.json();
+    return adaptBoardItem(json?.data);
+  },
+
+  /**
    * 게시글의 투표를 제출합니다.
    * 백엔드는 vote 도메인의 submit 엔드포인트를 사용한다.
    * @param {number|string} postId 투표 ID.
@@ -108,7 +153,8 @@ export const boardService = {
    * @returns {Promise<object>}
    */
   async submitVote(postId, optionId, userId) {
-    const res = await apiClient.post(`/api/v1/votes/${postId}/submit`, {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const res = await apiClient.post(`/api/v1/votes/${rawId}/submit`, {
       option_id: optionId,
       user_id: userId,
     });
@@ -130,7 +176,8 @@ export const boardService = {
    * @returns {Promise<{ id:number, label:string, votes:number }[]>}
    */
   async addVoteOption(postId, { adderId, title }) {
-    const res = await apiClient.post(`/api/v1/votes/${postId}/options`, {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const res = await apiClient.post(`/api/v1/votes/${rawId}/options`, {
       adder_id: adderId,
       title,
     });
@@ -160,14 +207,10 @@ export const boardService = {
     throw new Error("게시글 삭제 API 는 아직 백엔드에 구현되어 있지 않습니다.");
   },
 
-  /**
-   * 투표를 강제 종료합니다 (백엔드 라우트는 POST).
-   * @param {number|string} postId
-   * @returns {Promise<object>}
-   */
   async closeVote(postId) {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
     try {
-      const res = await apiClient.post(`/api/v1/votes/${postId}/close`);
+      const res = await apiClient.post(`/api/v1/votes/${rawId}/close`);
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
         const error = new Error(errBody.message || "투표 종료에 실패했습니다.");
@@ -177,8 +220,6 @@ export const boardService = {
       }
       return await res.json();
     } catch (err) {
-      // TODO: Backend endpoint /api/v1/votes/{id}/close is missing or CORS restricted. Need backend update.
-      
       // [Stage 3a Debug] 백엔드 트랜잭션 충돌(500) 및 CORS 누락 대응
       if (err.status === 500 || (err.name === "TypeError" && err.message === "Failed to fetch")) {
         console.error("Backend Transaction Conflict detected (500 or CORS error during 500)");
@@ -218,8 +259,9 @@ export const boardService = {
    * @returns {Promise<object>} 배차 결과 데이터
    */
   async playCarDispatch(postId) {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
     const res = await apiClient.post("/api/v1/car-dispatch/play", {
-      vote_id: postId,
+      vote_id: Number(rawId),
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
