@@ -70,13 +70,21 @@ function adaptBoardItem(item) {
   return base;
 }
 
+let isSyncAborted = false;
+
 export const boardService = {
+  /** @returns {boolean} */
+  getIsSyncAborted: () => isSyncAborted,
+  /** @param {boolean} val */
+  setSyncAborted: (val) => { isSyncAborted = val; },
+
   /**
    * 통합 게시글 목록을 조회합니다.
    * @param {{ limit?: number, offset?: number }} [params]
    * @returns {Promise<Array<object>>} BoardView post 객체 배열.
    */
   async getPosts({ limit = DEFAULT_LIMIT, offset = 0 } = {}) {
+    isSyncAborted = false; // 새로운 목록 조회 시 중단 플래그 초기화
     const url = `/api/v1/board/posts?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
     const res = await apiClient.get(url);
     if (!res.ok) {
@@ -158,15 +166,26 @@ export const boardService = {
    * @returns {Promise<object>}
    */
   async closeVote(postId) {
-    const res = await apiClient.post(`/api/v1/votes/${postId}/close`);
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => ({}));
-      const error = new Error(errBody.message || "투표 종료에 실패했습니다.");
-      error.status = res.status;
-      error.details = errBody;
-      throw error;
+    try {
+      const res = await apiClient.post(`/api/v1/votes/${postId}/close`);
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        const error = new Error(errBody.message || "투표 종료에 실패했습니다.");
+        error.status = res.status;
+        error.details = errBody;
+        throw error;
+      }
+      return await res.json();
+    } catch (err) {
+      // TODO: Backend endpoint /api/v1/votes/{id}/close is missing or CORS restricted. Need backend update.
+      
+      // [Stage 3a Debug] 백엔드 트랜잭션 충돌(500) 및 CORS 누락 대응
+      if (err.status === 500 || (err.name === "TypeError" && err.message === "Failed to fetch")) {
+        console.error("Backend Transaction Conflict detected (500 or CORS error during 500)");
+        throw new Error("서버 부하로 인해 처리가 지연 중입니다. 잠시 후 다시 시도하거나 상태 전이 로직을 점검하세요.");
+      }
+      throw err;
     }
-    return await res.json();
   },
 
   /**

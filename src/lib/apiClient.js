@@ -175,7 +175,14 @@ async function fetchWithAuth(url, options = {}, isRetry = false) {
     throw new Error("인증이 만료되었습니다. 로그인 페이지로 이동합니다.");
   }
 
-  // 4. 기타 에러 (500 등)는 그대로 반환하여 서비스 레이어에서 처리
+  // 4. 500 응답 → 1초 후 딱 한 번만 재시도 (서버 부하 대응)
+  if (response.status === 500 && !isRetry) {
+    console.warn(`[apiClient] 500 Internal Server Error for ${url}. Retrying in 1s...`);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    return fetchWithAuth(url, options, true);
+  }
+
+  // 5. 기타 에러는 그대로 반환하여 서비스 레이어에서 처리
   return response;
 }
 

@@ -159,13 +159,17 @@ export function VoteForm({
     };
 
     const handleCloseVoteLocal = async () => {
-        if (!onCloseVote) return;
+        if (!onCloseVote || isSubmitting) return;
+        setIsSubmitting(true);
         try {
             await onCloseVote(post.id);
             // 종료 후 즉시 상태 동기화 (Stage 3 -> 4 전이 확인)
             await syncEventStatus();
         } catch (err) {
-            console.error("Failed to close vote:", err);
+            console.error("Failed to close vote in VoteForm:", err);
+            alert(err.message || "투표 종료에 실패했습니다.");
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -187,11 +191,19 @@ export function VoteForm({
                         <div className="flex gap-4">
                             <div className="flex items-center gap-1.5">
                                 <span className="text-[9px] text-gray-600 font-bold">EID:</span>
-                                <span className="text-[10px] font-mono text-gray-300">{localEventData.id || extractedEventId || "N/A"}</span>
+                                <span className="text-[10px] font-mono text-gray-300">
+                                    {localEventData.id || extractedEventId || "N/A"} 
+                                    {(localEventData.id || extractedEventId) && ` (${typeof (localEventData.id || extractedEventId)})`}
+                                </span>
                             </div>
                             <div className="flex items-center gap-1.5">
                                 <span className="text-[9px] text-gray-600 font-bold">STATUS:</span>
                                 <span className="text-[10px] font-bold text-brand-green">{localEventData.status_code}</span>
+                                {!post.isActive && localEventData.status_code !== "DATE_CONFIRMED" && (
+                                    <span className="text-[9px] font-black text-red-500 animate-pulse ml-2">
+                                        ⚠️ LOAD_DELAY / TRANSITION_ERROR
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </div>
