@@ -234,7 +234,12 @@ export const boardService = {
         error.details = errBody;
         throw error;
       }
-      return await res.json();
+      const json = await res.json();
+      // json.data contains the VoteResponse
+      return adaptBoardItem({
+        type: "vote",
+        ...json.data
+      });
     } catch (err) {
       // [Stage 3a Debug] 백엔드 트랜잭션 충돌(500) 및 CORS 누락 대응
       if (err.status === 500 || (err.name === "TypeError" && err.message === "Failed to fetch")) {
