@@ -113,25 +113,22 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
             {comments && !isGenerating && (
                 <div className="p-5 flex flex-col gap-4 bg-gradient-to-br from-brand-green/5 via-[#10B981]/5 to-brand-yellow/5">
                     <CommentCard 
-                        title="정중한 스타일" 
-                        description="전체 공지에 적합"
-                        content={comments.polite_comment} 
+                        title="정중한 톤" 
+                        content={comments.polite_comment || comments.polite_content} 
                         index={1} 
                         copiedIndex={copiedIndex} 
                         onCopy={handleCopy} 
                     />
                     <CommentCard 
-                        title="발랄한 스타일" 
-                        description="친근한 분위기"
-                        content={comments.cheerful_comment} 
+                        title="발랄한 톤" 
+                        content={comments.cheerful_comment || comments.cheerful_content} 
                         index={2} 
                         copiedIndex={copiedIndex} 
                         onCopy={handleCopy} 
                     />
                     <CommentCard 
-                        title="유쾌한 스타일" 
-                        description="재미있는 공지"
-                        content={comments.funny_comment} 
+                        title="유쾌한 톤" 
+                        content={comments.funny_comment || comments.funny_content} 
                         index={3} 
                         copiedIndex={copiedIndex} 
                         onCopy={handleCopy} 
@@ -166,17 +163,14 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
 /**
  * 개별 코멘트 카드 조각
  */
-function CommentCard({ title, description, content, index, copiedIndex, onCopy }) {
+function CommentCard({ title, content, index, copiedIndex, onCopy }) {
     const isCopied = copiedIndex === index;
     
     return (
         <Card className="flex flex-col h-full hover:shadow-md transition-shadow border-gray-200 border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
-            <CardHeader className="pb-3 border-b border-gray-50 bg-gradient-to-br from-brand-green/10 to-transparent py-3 px-4">
-                <div className="flex justify-between items-start gap-2">
-                    <div>
-                        <CardTitle className="text-base font-semibold text-brand-green">{title}</CardTitle>
-                        <p className="text-xs text-gray-500 mt-0.5">{description}</p>
-                    </div>
+            <CardHeader className="pb-2 border-b border-gray-50 bg-gradient-to-br from-brand-green/10 to-transparent py-3 px-4">
+                <div className="flex justify-between items-center gap-2">
+                    <CardTitle className="text-base font-semibold text-brand-green">{title}</CardTitle>
                     <Button 
                         variant="ghost" 
                         size="icon" 

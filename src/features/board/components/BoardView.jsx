@@ -5,35 +5,20 @@ import { useUser } from "@/context/UserContext";
 import { NoticeForm } from "./NoticeForm";
 import { VoteView } from "./VoteView";
 import { TaskView } from "./TaskView";
-import { NoticeSentTaskForm } from "./forms/NoticeSentTaskForm";
 import { PendingEventCard } from "./PendingEventCard";
 import { BoardCardSkeletonList } from "./BoardCardSkeleton";
 import { boardService } from "@/features/board/services/boardService";
 import { useSummary } from "@/features/board/hooks/useSummary";
-import { useSelectNotice } from "@/features/board/hooks/useSelectNotice";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Megaphone, Calendar, MapPin, Utensils, Wand2 } from "lucide-react";
 
 export function BoardView() {
-    const { isAdminMode, userId, user, toggleAdminMode } = useUser();
+    const { isAdminMode, userId, user, userRole, toggleAdminMode } = useUser();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { events: completedEvents, fetchCompletedEvents } = useSummary();
-    const { isSelecting, selectNotice } = useSelectNotice();
-
-    const handleSelectNotice = async (eventId, type) => {
-        try {
-            await selectNotice(eventId, type);
-            alert("공지 스타일이 최종 선택되었습니다.");
-            // Refetch posts to update selection state in the feed
-            const data = await boardService.getPosts();
-            setPosts(data);
-        } catch (err) {
-            alert(err.message || "공지 선택 업데이트에 실패했습니다.");
-        }
-    };
 
     // Parse ?admin=true parameter and enable admin/agent mode if requested
     useEffect(() => {
@@ -111,7 +96,7 @@ export function BoardView() {
 
     return (
         <div className="flex flex-col gap-6">
-            {isAdminMode && completedEvents.length > 0 && (
+            {isAdminMode && (userRole === "CULTURE_MANAGER" || user?.userRole === "CULTURE_MANAGER") && completedEvents.length > 0 && (
                 <div className="flex flex-col gap-4 p-5 bg-brand-green/5 rounded-2xl border border-brand-green/10">
                     <h3 className="text-sm font-bold text-brand-green flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-brand-green animate-pulse"></span>
@@ -127,8 +112,12 @@ export function BoardView() {
 
             <div className="flex flex-col gap-6">
                 {posts.map((post, idx) => {
-                const isNoticeTask = post.type === "NOTICE_TASK" || post.type === "notice_task" || post.type === "NOTICE_SENT" || (post.type === "task" && post.status === "NOTICE_SENT");
-                if (post.type !== "notice" && post.type !== "vote" && post.type !== "task" && !isNoticeTask) return null;
+                if (post.type !== "notice" && post.type !== "vote" && post.type !== "task") return null;
+
+                // 공지 생성 태스크(NOTICE_SENT)는 상단 완료 행사 타일(PendingEventCard)에서 전담하므로 피드 렌더링에서 제외
+                if (post.type === "NOTICE_TASK" || post.type === "notice_task" || post.type === "NOTICE_SENT" || (post.type === "task" && post.status === "NOTICE_SENT")) {
+                    return null;
+                }
 
                 // 일반 사용자에게는 메뉴 추천, 식당 검색 태스크 폼이 렌더링되지 않으므로 (return null)
                 // 껍데기 래퍼(그라데이션 테두리)가 남아서 선처럼 보이는 현상을 방지하기 위해 여기서 미리 거름
@@ -162,45 +151,6 @@ export function BoardView() {
                                     isAdminMode={isAdminMode} 
                                     onDelete={() => handleDelete(post.id)} 
                                 />
-                            )}
-                            {isNoticeTask && (
-                                (() => {
-                                    const hasNotices = !!post.is_notice_generated || !!(post.polite_content || post.polite_comment || post.cheerful_content || post.cheerful_comment || post.funny_content || post.funny_comment);
-                                    if (hasNotices) {
-                                        return (
-                                            <NoticeSentTaskForm 
-                                                postId={post.id}
-                                                polite_content={post.polite_content || post.polite_comment}
-                                                cheerful_content={post.cheerful_content || post.cheerful_comment}
-                                                funny_content={post.funny_content || post.funny_comment}
-                                                selected_ai_type={post.selected_ai_type}
-                                                isSelecting={isSelecting}
-                                                onSelectNotice={(type) => handleSelectNotice(post.eventId || post.id, type)}
-                                            />
-                                        );
-                                    } else {
-                                        return (
-                                            <div className="p-6 md:p-8 flex flex-col items-center justify-center text-center gap-5 w-full bg-white rounded-xl">
-                                                <div className="p-4 bg-brand-green/10 rounded-full text-brand-green">
-                                                    <Megaphone className="w-7 h-7 animate-pulse" />
-                                                </div>
-                                                <div className="space-y-1.5 max-w-md">
-                                                    <h4 className="text-lg font-extrabold text-gray-900">식사 일정 공지 초안이 준비되었습니다</h4>
-                                                    <p className="text-xs text-gray-500 leading-relaxed">
-                                                        회식 장소와 일정이 확정되었습니다! 우리 파트/팀원 맞춤형의 <strong className="text-brand-green font-semibold">AI 공지 코멘트 3종(정중한/발랄한/웃긴)</strong>을 생성해 보세요.
-                                                    </p>
-                                                </div>
-                                                <Button
-                                                    onClick={() => router.push(`/events/${post.eventId || post.id}/notices`)}
-                                                    className="bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white border-0 w-full sm:w-auto min-w-[220px] h-11 px-6 shadow-md text-sm font-bold transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2 rounded-xl"
-                                                >
-                                                    <Wand2 className="w-4.5 h-4.5" />
-                                                    <span>AI 공지 생성하기</span>
-                                                </Button>
-                                            </div>
-                                        );
-                                    }
-                                })()
                             )}
                         </div>
                     </div>
