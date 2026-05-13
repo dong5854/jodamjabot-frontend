@@ -92,13 +92,18 @@ export function BoardView() {
         if (confirm("이 투표를 종료하시겠습니까?")) {
             setIsSubmitting(true);
             try {
-                await boardService.closeVote(id);
+                const updatedPost = await boardService.closeVote(id);
                 setPosts(prev => prev.map(post => 
-                    post.id === id ? { ...post, isActive: false } : post
+                    post.id === id ? { ...post, ...updatedPost } : post
                 ));
             } catch (err) {
                 console.error("투표 종료 실패:", err);
-                alert(err.message || "투표 종료 중 오류가 발생했습니다.");
+                if (err.status === 500 || err.message.includes("500")) {
+                    alert("이미 종료된 투표이거나 서버 처리가 지연되고 있습니다. 페이지를 새로고침하여 최신 상태를 확인해주세요.");
+                    // Optional: auto-refresh or refetch
+                } else {
+                    alert(err.message || "투표 종료 중 오류가 발생했습니다.");
+                }
             } finally {
                 setIsSubmitting(false);
             }

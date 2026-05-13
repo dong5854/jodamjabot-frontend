@@ -204,10 +204,12 @@ export function ScheduleVoteForm({ post, index = 0, isAdminMode, onDelete, onClo
                     작성자: {post.author}
                 </CardDescription>
                 {!post.isActive && localEventData.status_code !== "DATE_CONFIRMED" && (
-                    <div className="mt-2 p-2 bg-red-50 border border-red-100 rounded-md flex items-center gap-2 animate-pulse">
-                        <Terminal className="w-3.5 h-3.5 text-red-500" />
-                        <span className="text-[11px] font-bold text-red-600">
-                            상태 전이 오류: 서버 부하로 인해 처리가 지연 중입니다.
+                    <div className="mt-2 p-2 bg-brand-green/5 border border-brand-green/10 rounded-md flex items-center gap-2 animate-pulse">
+                        <Terminal className="w-3.5 h-3.5 text-brand-green" />
+                        <span className="text-[11px] font-bold text-brand-green">
+                            {post.nextNode === "stage3_close_date_vote" || localEventData.status_code === "DATE_VOTING"
+                                ? "투표 결과를 분석하고 다음 단계를 준비 중입니다..."
+                                : "상태 전이 중입니다. 잠시만 기다려주세요."}
                         </span>
                     </div>
                 )}
