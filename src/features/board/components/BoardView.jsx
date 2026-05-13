@@ -164,15 +164,43 @@ export function BoardView() {
                                 />
                             )}
                             {isNoticeTask && (
-                                <NoticeSentTaskForm 
-                                    postId={post.id}
-                                    polite_content={post.polite_content || post.polite_comment}
-                                    cheerful_content={post.cheerful_content || post.cheerful_comment}
-                                    funny_content={post.funny_content || post.funny_comment}
-                                    selected_ai_type={post.selected_ai_type}
-                                    isSelecting={isSelecting}
-                                    onSelectNotice={(type) => handleSelectNotice(post.eventId || post.id, type)}
-                                />
+                                (() => {
+                                    const hasNotices = !!post.is_notice_generated || !!(post.polite_content || post.polite_comment || post.cheerful_content || post.cheerful_comment || post.funny_content || post.funny_comment);
+                                    if (hasNotices) {
+                                        return (
+                                            <NoticeSentTaskForm 
+                                                postId={post.id}
+                                                polite_content={post.polite_content || post.polite_comment}
+                                                cheerful_content={post.cheerful_content || post.cheerful_comment}
+                                                funny_content={post.funny_content || post.funny_comment}
+                                                selected_ai_type={post.selected_ai_type}
+                                                isSelecting={isSelecting}
+                                                onSelectNotice={(type) => handleSelectNotice(post.eventId || post.id, type)}
+                                            />
+                                        );
+                                    } else {
+                                        return (
+                                            <div className="p-6 md:p-8 flex flex-col items-center justify-center text-center gap-5 w-full bg-white rounded-xl">
+                                                <div className="p-4 bg-brand-green/10 rounded-full text-brand-green">
+                                                    <Megaphone className="w-7 h-7 animate-pulse" />
+                                                </div>
+                                                <div className="space-y-1.5 max-w-md">
+                                                    <h4 className="text-lg font-extrabold text-gray-900">식사 일정 공지 초안이 준비되었습니다</h4>
+                                                    <p className="text-xs text-gray-500 leading-relaxed">
+                                                        회식 장소와 일정이 확정되었습니다! 우리 파트/팀원 맞춤형의 <strong className="text-brand-green font-semibold">AI 공지 코멘트 3종(정중한/발랄한/웃긴)</strong>을 생성해 보세요.
+                                                    </p>
+                                                </div>
+                                                <Button
+                                                    onClick={() => router.push(`/events/${post.eventId || post.id}/notices`)}
+                                                    className="bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white border-0 w-full sm:w-auto min-w-[220px] h-11 px-6 shadow-md text-sm font-bold transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2 rounded-xl"
+                                                >
+                                                    <Wand2 className="w-4.5 h-4.5" />
+                                                    <span>AI 공지 생성하기</span>
+                                                </Button>
+                                            </div>
+                                        );
+                                    }
+                                })()
                             )}
                         </div>
                     </div>

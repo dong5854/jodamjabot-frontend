@@ -86,6 +86,7 @@ function adaptBoardItem(item) {
       eventId: item.event_id ?? item.payload?.event_id ?? item.payload?.id ?? null,
       threadId: item.payload?.thread_id ?? null,
       nextNode: item.payload?.next_node ?? null,
+      is_notice_generated: item.is_notice_generated ?? item.payload?.is_notice_generated ?? false,
     };
   }
 

@@ -13,6 +13,34 @@ export function useSummary() {
     const [commentsCache, setCommentsCache] = useState({});
     const [generateError, setGenerateError] = useState(null);
 
+    const [selectedEventId, setSelectedEventId] = useState(null);
+    const [comments, setComments] = useState(null);
+    const [isLoadingComments, setIsLoadingComments] = useState(false);
+    const [commentsError, setCommentsError] = useState(null);
+
+    const handleSelectEvent = useCallback(async (eventId) => {
+        setSelectedEventId(eventId);
+        setIsLoadingComments(true);
+        setCommentsError(null);
+        try {
+            // First check if there is an existing notice
+            let data = await summaryService.checkEventSummary(eventId);
+            if (!data) {
+                // If not exist, generate it
+                data = await summaryService.getEventSummary(eventId);
+            }
+            setComments(data);
+            setCommentsCache((prev) => ({
+                ...prev,
+                [eventId]: data
+            }));
+        } catch (error) {
+            setCommentsError(error.message);
+        } finally {
+            setIsLoadingComments(false);
+        }
+    }, []);
+
     const fetchCompletedEvents = useCallback(async () => {
         setIsLoadingEvents(true);
         setEventsError(null);
@@ -35,6 +63,9 @@ export function useSummary() {
                 ...prev,
                 [eventId]: data
             }));
+            if (eventId === selectedEventId) {
+                setComments(data);
+            }
             return data;
         } catch (error) {
             setGenerateError(error.message);
@@ -42,7 +73,7 @@ export function useSummary() {
         } finally {
             setGeneratingEventId(null);
         }
-    }, []);
+    }, [selectedEventId]);
 
     return {
         events,
@@ -53,6 +84,12 @@ export function useSummary() {
         generateSummary,
         generatingEventId,
         commentsCache,
-        generateError
+        generateError,
+
+        selectedEventId,
+        comments,
+        isLoadingComments,
+        commentsError,
+        handleSelectEvent
     };
 }
