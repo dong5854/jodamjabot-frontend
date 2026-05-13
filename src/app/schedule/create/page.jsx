@@ -10,17 +10,33 @@ import {
   ArrowLeft,
   Loader2,
   Sparkles,
-  Check
+  Check,
+  X,
+  Plus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { FormSelect, FormMultiSelect, FormInput } from "@/components/common/FormControls";
+import { FormSelect, FormInput, FormButtonGroup } from "@/components/common/FormControls";
 import { scheduleApiService } from "@/features/chat/services/scheduleApiService";
 import { Button } from "@/components/ui/button";
 import { useEvent } from "@/context/EventContext";
 import { useUser } from "@/context/UserContext";
 import { AlertCircle, Terminal } from "lucide-react";
 import { WorkflowDebugMonitor } from "@/components/debug/WorkflowDebugMonitor";
+import { CalendarModal } from "./CalendarModal";
 
+/**
+ * @typedef {Object} FormData
+ * @property {number} target_year - 선택된 연도
+ * @property {number} target_month - 선택된 월
+ * @property {string[]} preferred_weekdays - 선택된 선호 요일 목록
+ * @property {string[]} meal_types - 선택된 식사 타입 목록
+ * @property {string} title - 투표 제목
+ */
+
+/**
+ * 회식 일정 생성을 위한 정밀 설정 페이지 컴포넌트
+ * @returns {JSX.Element}
+ */
 export default function ScheduleCreatePage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
@@ -28,13 +44,15 @@ export default function ScheduleCreatePage() {
   const [candidates, setCandidates] = useState([]);
   const [error, setError] = useState(null);
   const [eventLink, setEventLink] = useState(null);
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
   // Form State
+  const now = new Date();
   const [formData, setFormData] = useState({
-    target_year: new Date().getFullYear(),
-    target_month: new Date().getMonth() + 1,
-    preferred_weekdays: ["수요일", "목요일"], // 기본값
-    meal_types: ["저녁"],
+    target_year: now.getFullYear(),
+    target_month: now.getMonth() + 1,
+    preferred_weekdays: [],
+    meal_types: [],
     title: "",
   });
 
@@ -60,6 +78,10 @@ export default function ScheduleCreatePage() {
     }
   }, [formData.target_month]);
 
+  /**
+   * 폼 입력 값 변경 핸들러
+   * @param {React.ChangeEvent<HTMLInputElement | HTMLSelectElement> | { target: { name: string, value: any } }} e - 이벤트 객체
+   */
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -68,6 +90,9 @@ export default function ScheduleCreatePage() {
     }));
   };
 
+  /**
+   * 다음 단계로 진행하거나 API를 호출하는 핸들러
+   */
   const handleNextStep = async () => {
     if (step === 1) {
       setIsLoading(true);
@@ -85,7 +110,7 @@ export default function ScheduleCreatePage() {
           throw new Error("행사 초기화에 실패했습니다. (ID 미발급)");
         }
         
-        // 전역 컨텍스트 업데이트
+        // 전역 컨텍스트 업데이트 (폴백 제거하여 실제 API 값 노출 유도)
         updateEvent(initRes);
 
         // [Stage 2] 새로 발급받은 ID를 사용하여 후보 날짜 추출
@@ -97,7 +122,7 @@ export default function ScheduleCreatePage() {
         }, newEventId);
         
         if (response.status === "success" || response.data) {
-          // 워크플로우 상태 업데이트 (DATE_SUGGESTING 등)
+          // 워크플로우 상태 업데이트 (폴백 제거)
           updateEvent(response.data || response);
 
           // 백엔드에서 ["2026-05-13 저녁", ...] 형태의 문자열 리스트를 반환하므로 파싱 필요
@@ -148,6 +173,52 @@ export default function ScheduleCreatePage() {
     }
   };
 
+  /**
+   * Step 2 진입 시 행사 상세 정보를 조회하여 명칭을 동기화합니다.
+   */
+  useEffect(() => {
+    if (step === 2 && eventData.id) {
+      const syncEventDetail = async () => {
+        try {
+          const detail = await scheduleApiService.getEvent(eventData.id);
+          if (detail) {
+            updateEvent(detail);
+          }
+        } catch (err) {
+          console.error("Failed to sync event detail:", err);
+        }
+      };
+      syncEventDetail();
+    }
+  }, [step, eventData.id, updateEvent]);
+
+  /**
+   * AI가 생성한 행사 명칭이 확정되면 투표 제목(formData.title)을 특정 포맷으로 자동 설정합니다.
+   * 포맷: [일정투표] {행사명}
+   * 사용자가 직접 제목을 수정하지 않았거나 기본값인 경우에만 업데이트합니다.
+   */
+  useEffect(() => {
+    const defaultBaseTitle = `${formData.target_month}월 회식 일정`;
+    if (eventData.event_name) {
+      const formattedTitle = `[일정투표] ${eventData.event_name}`;
+      
+      // 현재 제목이 비어있거나, 기존의 기본 타이틀 형식이거나, 접두어 없이 명칭만 있는 경우 업데이트
+      if (
+        !formData.title || 
+        formData.title === defaultBaseTitle || 
+        formData.title === eventData.event_name
+      ) {
+        setFormData(prev => ({
+          ...prev,
+          title: formattedTitle
+        }));
+      }
+    }
+  }, [eventData.event_name, formData.target_month, formData.title]);
+
+  /**
+   * 투표를 최종 생성하는 핸들러
+   */
   const handleCreateVote = async () => {
     setIsLoading(true);
     setError(null);
@@ -176,11 +247,49 @@ export default function ScheduleCreatePage() {
     }
   };
 
-  const yearOptions = [
-    { value: 2024, label: "2024년" },
-    { value: 2025, label: "2025년" },
-    { value: 2026, label: "2026년" },
-  ];
+  /**
+   * 후보 일정 리스트에서 특정 일정을 제외합니다.
+   * @param {number} index - 제외할 일정의 인덱스
+   */
+  const handleExcludeCandidate = (index) => {
+    setCandidates(prev => prev.filter((_, i) => i !== index));
+  };
+
+  /**
+   * 캘린더에서 선택한 날짜들을 후보 목록에 추가합니다.
+   * @param {string[]} selectedDates - 선택된 날짜 배열 (YYYY-MM-DD)
+   */
+  const handleAddDates = (selectedDates) => {
+    const mealType = formData.meal_types[0] || "저녁";
+    
+    const newCandidates = selectedDates.map(date => {
+      const full = `${date} ${mealType}`;
+      
+      // 요일 계산
+      const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
+      const d = new Date(date);
+      const dayName = dayNames[d.getDay()];
+      
+      return {
+        date,
+        weekday: `${dayName}요일 / ${mealType}`, 
+        full: full
+      };
+    });
+
+    setCandidates(prev => {
+      // 중복 제거
+      const existingDates = prev.map(c => c.date);
+      const uniqueNew = newCandidates.filter(c => !existingDates.includes(c.date));
+      return [...prev, ...uniqueNew].sort((a, b) => a.date.localeCompare(b.date));
+    });
+  };
+
+  const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: 10 }, (_, i) => ({
+    value: currentYear + i,
+    label: `${currentYear + i}년`
+  }));
 
   const monthOptions = Array.from({ length: 12 }, (_, i) => ({
     value: i + 1,
@@ -193,14 +302,14 @@ export default function ScheduleCreatePage() {
     { value: "수요일", label: "수" },
     { value: "목요일", label: "목" },
     { value: "금요일", label: "금" },
-    { value: "토요일", label: "토" },
-    { value: "일요일", label: "일" },
   ];
 
   const mealOptions = [
     { value: "점심", label: "점심 ☀️" },
     { value: "저녁", label: "저녁 🌙" },
   ];
+
+  const isFormValid = formData.target_year && formData.target_month && formData.preferred_weekdays.length > 0 && formData.meal_types.length > 0;
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] py-12 px-4 sm:px-6">
@@ -239,8 +348,7 @@ export default function ScheduleCreatePage() {
             eventId={eventData.id}
             threadId={eventData.thread_id}
             status={eventData.status_code}
-            nextNode={eventData.next_node || "stage2_extract_candidates"}
-            stageInfo={stageInfo}
+            nextNode={eventData.next_node}
           />
 
           {step === 1 && (
@@ -255,7 +363,7 @@ export default function ScheduleCreatePage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-6">
                 <FormSelect 
                   label="연도"
                   name="target_year"
@@ -263,36 +371,38 @@ export default function ScheduleCreatePage() {
                   onChange={handleChange}
                   options={yearOptions}
                 />
-                <FormSelect 
+                
+                <FormButtonGroup 
                   label="월"
                   name="target_month"
                   value={formData.target_month}
                   onChange={handleChange}
                   options={monthOptions}
+                  gridCols="grid-cols-4 md:grid-cols-6"
+                />
+
+                <FormButtonGroup 
+                  label="선호 요일"
+                  name="preferred_weekdays"
+                  value={formData.preferred_weekdays}
+                  onChange={handleChange}
+                  options={weekdayOptions}
+                  isMulti={true}
+                />
+
+                <FormButtonGroup 
+                  label="식사 타입"
+                  name="meal_types"
+                  value={formData.meal_types}
+                  onChange={handleChange}
+                  options={mealOptions}
+                  isMulti={true}
                 />
               </div>
 
-              <FormMultiSelect 
-                label="선호 요일"
-                name="preferred_weekdays"
-                value={formData.preferred_weekdays}
-                onChange={handleChange}
-                options={weekdayOptions}
-                placeholder="요일을 선택하세요"
-              />
-
-              <FormMultiSelect 
-                label="식사 타입"
-                name="meal_types"
-                value={formData.meal_types}
-                onChange={handleChange}
-                options={mealOptions}
-                placeholder="식사 타입을 선택하세요"
-              />
-
               <button
                 onClick={handleNextStep}
-                disabled={isLoading || formData.preferred_weekdays.length === 0 || formData.meal_types.length === 0}
+                disabled={isLoading || !isFormValid}
                 className="w-full py-4 bg-gray-900 hover:bg-black text-white rounded-2xl font-bold transition-all shadow-lg hover:shadow-gray-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-4 group"
               >
                 {isLoading ? (
@@ -309,14 +419,22 @@ export default function ScheduleCreatePage() {
 
           {step === 2 && (
             <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900 mb-2 flex items-center gap-2">
+              <div className="flex flex-col gap-2">
+                <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
                   <Sparkles className="w-6 h-6 text-brand-yellow" />
                   추천 후보 일정
                 </h1>
-                <p className="text-gray-500 text-sm">
-                  {formData.target_month}월 중 공휴일을 제외하고 추출된 일정입니다.
-                </p>
+                <div>
+                  <p className="text-gray-500 text-sm">
+                    {formData.target_month}월 중 공휴일을 제외하고 추출된 일정입니다.
+                  </p>
+                  <div className="mt-2 p-3 bg-brand-yellow/5 border border-brand-yellow/10 rounded-xl">
+                    <p className="text-xs font-bold text-brand-yellow/80 uppercase tracking-tight mb-1">현재 행사 명칭</p>
+                    <p className="text-sm font-semibold text-gray-700 truncate" title={eventData.event_name || "이벤트 정보를 불러오는 중..."}>
+                      {eventData.event_name || "이벤트 정보를 불러오는 중..."}
+                    </p>
+                  </div>
+                </div>
               </div>
 
               {error && (
@@ -341,8 +459,17 @@ export default function ScheduleCreatePage() {
                           <p className="text-xs text-gray-500">{item.weekday}</p>
                         </div>
                       </div>
-                      <div className="px-3 py-1 bg-white border border-gray-100 rounded-lg text-xs font-medium text-gray-600">
-                        선택됨
+                      <div className="flex items-center gap-2">
+                        <div className="px-3 py-1 bg-white border border-gray-100 rounded-lg text-xs font-medium text-gray-600">
+                          선택됨
+                        </div>
+                        <button
+                          onClick={() => handleExcludeCandidate(idx)}
+                          className="p-1.5 bg-gray-100 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200 group/btn"
+                          title="일정 제외"
+                        >
+                          <X className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
+                        </button>
                       </div>
                     </div>
                   ))
@@ -362,6 +489,14 @@ export default function ScheduleCreatePage() {
                   다시 설정
                 </Button>
                 <Button 
+                  variant="outline"
+                  onClick={() => setIsCalendarOpen(true)}
+                  className="flex-1 py-6 rounded-2xl border-brand-green/30 text-brand-green hover:bg-brand-green/5 flex items-center justify-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  일정 추가
+                </Button>
+                <Button 
                   onClick={handleNextStep}
                   disabled={candidates.length === 0}
                   className="flex-[2] py-6 rounded-2xl bg-brand-green hover:bg-brand-green/90 text-white font-bold"
@@ -369,6 +504,14 @@ export default function ScheduleCreatePage() {
                   다음 단계
                 </Button>
               </div>
+
+              <CalendarModal 
+                isOpen={isCalendarOpen}
+                onClose={() => setIsCalendarOpen(false)}
+                onConfirm={handleAddDates}
+                year={formData.target_year}
+                month={formData.target_month}
+              />
             </div>
           )}
 
