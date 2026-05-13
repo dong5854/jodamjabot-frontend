@@ -87,6 +87,22 @@ function adaptBoardItem(item) {
       threadId: item.payload?.thread_id ?? null,
       nextNode: item.payload?.next_node ?? null,
       is_notice_generated: item.is_notice_generated ?? item.payload?.is_notice_generated ?? false,
+      vote: item.payload?.vote ? {
+        id: item.payload.vote.id,
+        title: item.payload.vote.title,
+        options: item.payload.vote.options?.map(o => ({
+          id: o.id,
+          label: o.title,
+          votes: o.vote_count
+        })) || [],
+        isVoted: item.payload.vote.is_voted,
+        isActive: item.payload.vote.status === "InProgress",
+        category: item.payload.vote.category,
+        createdAt: item.payload.vote.created_at,
+        author: item.payload.vote.creator_name || "시스템",
+        content: item.payload.vote.title, // Use title as content fallback
+        event_id: item.payload.id // Link back to event
+      } : null
     };
   }
 
