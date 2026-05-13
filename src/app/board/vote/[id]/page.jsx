@@ -8,6 +8,7 @@ import { voteService } from "@/features/board/services/voteService";
 import { boardService } from "@/features/board/services/boardService";
 import { useUser } from "@/context/UserContext";
 import { Button } from "@/components/ui/button";
+import { WorkflowDebugMonitor } from "@/components/debug/WorkflowDebugMonitor";
 
 export default function VoteDetailPage() {
   const params = useParams();
@@ -58,7 +59,9 @@ export default function VoteDetailPage() {
           votes: o.vote_count
         })),
         category: rawVote.category,
-        event_id: rawVote.event_id, // [FIX] event_id 매핑 추가
+        event_id: rawVote.event_id || rawVote.event?.id, 
+        thread_id: rawVote.event?.thread_id,
+        status_code: rawVote.event?.status_code,
         allowAddOption: rawVote.allow_add_option,
         allowMultipleChoice: rawVote.allow_multiple_choice,
         isVoted: hasAlreadyVoted
@@ -152,6 +155,14 @@ export default function VoteDetailPage() {
           </div>
         ) : vote ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+            {/* Workflow Debug Monitor */}
+            <WorkflowDebugMonitor 
+              eventId={vote.event_id}
+              threadId={vote.thread_id}
+              status={vote.status_code}
+              nextNode={vote.next_node}
+            />
+
             <VoteForm
               post={vote}
               isAdminMode={isAdminMode}
