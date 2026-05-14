@@ -31,7 +31,7 @@ export const optionService = {
                 const data = await response.json();
                 const result = data.data || data; // 백엔드가 BaseResponse로 감쌌을 경우를 대비
                 
-                return `🎉 제비뽑기 결과가 나왔습니다!\n\n당첨자: ${result.winners.join(', ')}\n탈락자: ${result.losers.join(', ')}\n\n당첨된 분들 축하드립니다!`;
+                return `🎉 제비뽑기 결과가 나왔습니다!\n\n당첨자: ${result.winners.join(', ')}\n\n당첨된 분들 축하드립니다!`;
             } catch (error) {
                 console.error("lucky draw error:", error);
                 return "네트워크 오류가 발생하여 제비뽑기 결과를 가져올 수 없습니다.";
@@ -96,12 +96,15 @@ export const optionService = {
             try {
                 // 1. 현재 사용자 정보 로드 (명시적으로 로드하여 작성자 ID 획득)
                 const user = await userService.fetchUserInfo();
-                if (!formData.group_name) {
-                    return "대상 그룹을 선택해 주세요.";
+                if (!formData.event_id && !formData.group_name) {
+                    return "대상 행사 또는 그룹을 선택해 주세요.";
                 }
+                
+                const groupNameDisplay = formData.event_name || formData.group_name || user.group?.name || "알 수 없는 그룹";
 
                 const response = await apiClient.post('/api/v1/car-dispatch/setup', {
                     group_name: formData.group_name,
+                    event_id: formData.event_id ? parseInt(formData.event_id, 10) : undefined,
                     creator_id: user.id,
                     participant_ids: formData.participant_ids?.length > 0 ? formData.participant_ids : undefined
                 });
@@ -114,7 +117,7 @@ export const optionService = {
                 const resultBody = await response.json();
                 const setupData = resultBody.data || resultBody;
                 
-                return `🚗 **${user.group.name}** 그룹원 전용 차량배차 역할 투표가 개설되었습니다!\n${setupData.message}\n(차량배차 투표 ID: ${setupData.vote_id})\n이제 동료들이 투표 시스템에서 역할을 선택하면 배차 결과를 매칭할 수 있습니다.`;
+                return `🚗 **${groupNameDisplay}** 전용 차량배차 역할 투표가 개설되었습니다!\n${setupData.message}\n(차량배차 투표 ID: ${setupData.vote_id})\n이제 동료들이 투표 시스템에서 역할을 선택하면 배차 결과를 매칭할 수 있습니다.`;
             } catch (error) {
                 console.error("car-dispatch setup error:", error);
                 return "네트워크 오류가 발생하여 차량배차 투표를 생성할 수 없습니다.";
