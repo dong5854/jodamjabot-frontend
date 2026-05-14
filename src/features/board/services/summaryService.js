@@ -1,4 +1,5 @@
 import { MOCK_MODE } from "@/config/mockConfig";
+import { apiClient } from "@/lib/apiClient";
 
 /**
  * @typedef {Object} AiCommentResponse
@@ -26,12 +27,7 @@ export const summaryService = {
         }
 
         try {
-            const response = await fetch("/api/v1/events/completed", {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-            });
+            const response = await apiClient.get("/api/v1/events/completed");
 
             if (!response.ok) {
                 throw new Error("완료된 행사를 불러오는 데 실패했습니다.");
@@ -59,15 +55,7 @@ export const summaryService = {
         try {
             // 캐시 무시를 위해 timestamp 쿼리 추가
             const timestamp = new Date().getTime();
-            const response = await fetch(`/api/v1/events/${eventId}/summary?_t=${timestamp}`, {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Cache-Control": "no-cache",
-                    "Pragma": "no-cache"
-                },
-                cache: "no-store"
-            });
+            const response = await apiClient.get(`/api/v1/events/${eventId}/summary?_t=${timestamp}`);
 
             if (!response.ok) {
                 throw new Error("AI 공지 코멘트 생성에 실패했습니다.");
@@ -93,15 +81,7 @@ export const summaryService = {
 
         try {
             const timestamp = new Date().getTime();
-            const response = await fetch(`/api/v1/events/${eventId}/ai_comment?_t=${timestamp}`, {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Cache-Control": "no-cache",
-                    "Pragma": "no-cache"
-                },
-                cache: "no-store"
-            });
+            const response = await apiClient.get(`/api/v1/events/${eventId}/ai_comment?_t=${timestamp}`);
 
             if (!response.ok) {
                 // If the endpoint fails or doesn't exist, return null

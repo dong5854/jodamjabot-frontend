@@ -90,22 +90,17 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
                 </div>
             )}
 
-            {/* 로딩 UI 스켈레톤 (3열 그리드) */}
+            {/* 로딩 UI (중앙 스피너) */}
             {isGenerating && (
-                <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-5">
-                    {[1, 2, 3].map((i) => (
-                        <Card key={i} className="flex flex-col h-auto">
-                            <CardHeader className="pb-3 border-b border-gray-100 py-3">
-                                <Skeleton className="h-5 w-2/3 mb-2" />
-                                <Skeleton className="h-3 w-1/2" />
-                            </CardHeader>
-                            <CardContent className="pt-4 space-y-2 py-3">
-                                <Skeleton className="h-4 w-full" />
-                                <Skeleton className="h-4 w-full" />
-                                <Skeleton className="h-4 w-5/6" />
-                            </CardContent>
-                        </Card>
-                    ))}
+                <div className="p-12 flex flex-col items-center justify-center gap-4 bg-gray-50/30">
+                    <div className="relative">
+                        <div className="w-12 h-12 border-4 border-brand-green/20 border-t-brand-green rounded-full animate-spin"></div>
+                        <Wand2 className="w-5 h-5 text-brand-green absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                        <p className="text-sm font-bold text-gray-900">AI가 맞춤 공지를 생성하고 있습니다</p>
+                        <p className="text-xs text-gray-500">잠시만 기다려 주세요...</p>
+                    </div>
                 </div>
             )}
 
