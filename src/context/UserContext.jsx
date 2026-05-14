@@ -162,7 +162,7 @@ export function UserProvider({ children }) {
     // 로그인 상태로 올바르게 인식되도록 명시적 플래그로 노출.
     isAuthenticated: user !== null,
     isLoading,
-    isAdminMode: (user?.userRole === 'ADMIN' || user?.userRole === 'CULTURE_MANAGER' || user?.userRole === 'CHANGE_MANAGER') ? isAdminMode : false,
+    isAdminMode: (user?.userRole === 'ADMIN' || user?.userRole === 'CULTURE_MANAGER') ? isAdminMode : false,
     setUser,
     login,
     updateUserInfo,

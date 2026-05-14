@@ -61,16 +61,14 @@ export function RestaurantVoteForm({ post, isAdminMode, onDelete, onCloseVote })
     };
 
     return (
-        <Card className="overflow-hidden border-0 h-full w-full rounded-[20px] bg-white flex flex-col shadow-sm border border-gray-100">
+        <Card className="h-full w-full ] flex flex-col border border-gray-100 border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
             {/* 상단 헤더 영역 */}
             <CardHeader className="bg-white pb-4 border-b border-gray-50 px-6">
                 <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                        <span className={cn(
-                            "flex items-center text-[11px] font-bold px-2 py-0.5 rounded-full",
-                            post.isActive ? "bg-brand-green text-white" : "bg-gray-200 text-gray-500"
-                        )}>
-                            {post.isActive ? "투표 진행 중" : "투표 종료"}
+                        <span className="flex items-center text-xs font-semibold px-2 py-1 bg-brand-green/10 text-brand-green rounded-md">
+                            <Utensils className="w-3 h-3 mr-1" />
+                            식당투표
                         </span>
                         <span className="text-[11px] text-gray-400 font-medium">
                             {post.createdAt.substring(0, 10).replace(/-/g, '. ')}

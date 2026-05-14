@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { optionService } from "../services/optionService";
 
 /**
@@ -19,13 +19,13 @@ export function useOptionForm(theme, currentThemeConfig) {
     // 폼 입력값 상태 관리 (모든 폼의 필드를 포괄적으로 담음)
     const [formData, setFormData] = useState({});
 
-    const handleChange = (e) => {
+    const handleChange = useCallback((e) => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
-    };
+    }, []);
 
     // 사다리꼴 탭(버튼) 클릭 시 API POST 요청
-    const handleSubmit = async () => {
+    const handleSubmit = useCallback(async () => {
         if (isLoading) return;
 
         // 1. 각 테마에 정의된 요약 로직을 사용해 사용자 제출 내역을 화면에 표시
@@ -46,7 +46,7 @@ export function useOptionForm(theme, currentThemeConfig) {
             // 전송 후 폼 초기화 (선택사항)
             setFormData({ peopleCount: "", budget: "", additionalRequest: "" });
         }
-    };
+    }, [isLoading, theme, formData, getSummary]);
 
     return {
         messages,

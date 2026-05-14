@@ -39,8 +39,9 @@ export const voteService = {
       }
     }
 
+    const rawId = String(voteId).replace(/^(vote_|task_|notice_|event_)/, "");
     try {
-      const response = await apiClient.get(`/api/v1/votes/${voteId}`);
+      const response = await apiClient.get(`/api/v1/votes/${rawId}`);
       if (!response.ok) throw new Error("네트워크 응답이 올바르지 않습니다.");
       return await response.json();
     } catch (error) {
@@ -72,7 +73,8 @@ export const voteService = {
       }
     }
 
-    const response = await apiClient.post(`/api/v1/votes/${voteId}/options`, payload);
+    const rawId = String(voteId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const response = await apiClient.post(`/api/v1/votes/${rawId}/options`, payload);
     if (!response.ok) {
       const errorBody = await response.json().catch(() => ({}));
       const error = new Error(errorBody.message || "항목 추가에 실패했습니다.");
@@ -138,7 +140,8 @@ export const voteService = {
       }
     }
 
-    const endpoint = `/api/v1/votes/${voteId}/submit`;
+    const rawId = String(voteId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const endpoint = `/api/v1/votes/${rawId}/submit`;
 
     try {
       const response = await apiClient.post(endpoint, {
@@ -170,7 +173,8 @@ export const voteService = {
    * @returns {Promise<BaseResponse<object>>}
    */
   async updateEventStatus(eventId, status, data = {}) {
-    const endpoint = `/api/v1/events/${eventId}`;
+    const rawId = String(eventId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const endpoint = `/api/v1/events/${rawId}`;
     const payload = {
       status: status,
       result_option_id: data?.result_option_id || null,

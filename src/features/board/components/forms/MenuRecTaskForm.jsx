@@ -2,11 +2,13 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, Send, Clock, Trash2, ArrowRight, Info, Utensils } from "lucide-react";
+import { Loader2, Send, Clock, Trash2, ArrowRight, Info, Utensils, PauseCircle, Wand2 } from "lucide-react";
 import { FormInput, FormSelect, COMMON_CLASSES } from "@/components/common/FormControls";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useMenuRecommend } from "@/features/recommend/hooks/useMenuRecommend";
+import { WorkflowDebugMonitor } from "@/components/debug/WorkflowDebugMonitor";
+import { STAGE_MAP } from "@/context/EventContext";
 
 export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
     const {
@@ -70,13 +72,23 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
             </CardHeader>
             
             <CardContent className="pt-6 pb-8 flex-grow px-6 overflow-y-auto max-h-[600px] custom-scrollbar relative">
+                {isAdminMode && (
+                    <WorkflowDebugMonitor 
+                        eventId={post.eventId}
+                        threadId={post.threadId}
+                        status={post.status}
+                        nextNode={post.nextNode}
+                        stageInfo={STAGE_MAP[post.status] || STAGE_MAP.PENDING}
+                    />
+                )}
+
                 {error && (
-                    <div className="px-4 py-3 mb-5 rounded-2xl bg-red-50 border border-red-100 text-sm text-red-600 flex items-center gap-2 animate-in fade-in">
+                    <div className="px-4 py-3 mb-5 mt-4 rounded-2xl bg-red-50 border border-red-100 text-sm text-red-600 flex items-center gap-2 animate-in fade-in">
                         <span>⚠️</span> {error}
                     </div>
                 )}
 
-                <div className="space-y-6">
+                <div className="space-y-6 mt-4">
                     {/* [1단계: 이벤트 선택] */}
                     {step >= 1 && (
                         <div className={cn(
@@ -279,4 +291,3 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
         </Card>
     );
 }
-
