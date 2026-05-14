@@ -90,36 +90,36 @@ export function SummaryView() {
               {/* 정중한 무드 */}
               <Card className="flex flex-col border-blue-100 bg-gradient-to-b from-blue-50/50 to-white">
                 <CardHeader>
-                  <CardTitle className="text-blue-700 flex items-center gap-2 text-lg">
-                    <span>👔</span> 정중한 스타일
+                  <CardTitle className="text-blue-700 flex items-center gap-2 text-lg font-semibold">
+                    <span>👔</span> 정중한 톤
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="flex-grow whitespace-pre-wrap text-sm text-gray-700 leading-relaxed">
-                  {comments.polite_comment}
+                <CardContent className="flex-grow whitespace-pre-wrap text-sm text-gray-700 leading-relaxed font-medium">
+                  {comments.polite_comment || comments.polite_content}
                 </CardContent>
               </Card>
 
               {/* 발랄한 무드 */}
               <Card className="flex flex-col border-pink-100 bg-gradient-to-b from-pink-50/50 to-white">
                 <CardHeader>
-                  <CardTitle className="text-pink-600 flex items-center gap-2 text-lg">
-                    <span>✨</span> 발랄한 스타일
+                  <CardTitle className="text-pink-600 flex items-center gap-2 text-lg font-semibold">
+                    <span>✨</span> 발랄한 톤
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="flex-grow whitespace-pre-wrap text-sm text-gray-700 leading-relaxed">
-                  {comments.cheerful_comment}
+                <CardContent className="flex-grow whitespace-pre-wrap text-sm text-gray-700 leading-relaxed font-medium">
+                  {comments.cheerful_comment || comments.cheerful_content}
                 </CardContent>
               </Card>
 
               {/* 웃긴 무드 */}
               <Card className="flex flex-col border-orange-100 bg-gradient-to-b from-orange-50/50 to-white">
                 <CardHeader>
-                  <CardTitle className="text-orange-600 flex items-center gap-2 text-lg">
-                    <span>😎</span> 유머러스한 스타일
+                  <CardTitle className="text-orange-600 flex items-center gap-2 text-lg font-semibold">
+                    <span>😎</span> 유쾌한 톤
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="flex-grow whitespace-pre-wrap text-sm text-gray-700 leading-relaxed">
-                  {comments.funny_comment}
+                <CardContent className="flex-grow whitespace-pre-wrap text-sm text-gray-700 leading-relaxed font-medium">
+                  {comments.funny_comment || comments.funny_content}
                 </CardContent>
               </Card>
             </div>

@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, Send, Clock, Trash2, Utensils } from "lucide-react";
+import { Loader2, Send, Clock, Trash2, Utensils, PauseCircle, Wand2 } from "lucide-react";
 import { FormInput, FormSelect } from "@/components/common/FormControls";
 import { cn } from "@/lib/utils";
+import { WorkflowDebugMonitor } from "@/components/debug/WorkflowDebugMonitor";
+import { STAGE_MAP } from "@/context/EventContext";
 
 export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
     const statusConfig = { text: "메뉴 선택 대기", bg: "bg-orange-100", color: "text-orange-600" };
@@ -24,10 +26,11 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
     if (!isAdminMode) return null;
 
     return (
-        <Card className="overflow-hidden border-0 h-full w-full rounded-[10px] bg-white flex flex-col relative">
+        <Card className="h-full w-full ] flex flex-col relative border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
             <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
                 <div className="flex items-center justify-between mb-2">
-                    <span className={cn("text-xs font-bold px-2.5 py-1 rounded-md", statusConfig.bg, statusConfig.color)}>
+                    <span className={cn("text-xs font-bold px-2.5 py-1 rounded-md flex items-center", statusConfig.bg, statusConfig.color)}>
+                        <PauseCircle className="w-3.5 h-3.5 mr-1" />
                         {statusConfig.text}
                     </span>
                     <div className="flex items-center gap-2">
@@ -52,6 +55,15 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
             </CardHeader>
             
             <CardContent className="pt-5 pb-8 flex-grow relative">
+                {isAdminMode && (
+                    <WorkflowDebugMonitor 
+                        eventId={post.eventId}
+                        threadId={post.threadId}
+                        status={post.status}
+                        nextNode={post.nextNode}
+                        stageInfo={STAGE_MAP[post.status] || STAGE_MAP.PENDING}
+                    />
+                )}
                 <div className="space-y-4">
                     <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded-md mb-4 border border-gray-100">
                         <Utensils className="inline-block w-4 h-4 mr-2 text-orange-500 mb-0.5" />
@@ -74,30 +86,27 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
                         name="manual_menu" 
                         placeholder="예: 돼지갈비"
                     />
+
+                    <div className="flex justify-end mt-6 pt-2">
+                        <Button 
+                            onClick={handleSubmit} 
+                            disabled={isLoading}
+                            className="bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white border-0 w-full sm:w-auto min-w-[160px] h-auto py-2.5 px-4 shadow-md text-sm font-bold transition-opacity"
+                        >
+                            {isLoading ? (
+                                <div className="flex items-center justify-center w-full">
+                                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                </div>
+                            ) : (
+                                <>
+                                    <Wand2 className="w-4 h-4 mr-2" />
+                                    <span>AI 메뉴 추천받기</span>
+                                </>
+                            )}
+                        </Button>
+                    </div>
                 </div>
             </CardContent>
-
-            <div className="absolute bottom-5 right-5 z-10">
-                <button
-                    onClick={handleSubmit}
-                    disabled={isLoading}
-                    className={cn(
-                        "relative w-12 h-12 rounded-full",
-                        "bg-gradient-to-r from-brand-green to-brand-yellow flex items-center justify-center",
-                        "transition-transform shadow-lg",
-                        isLoading ? "opacity-50 cursor-not-allowed" : "hover:scale-105 cursor-pointer"
-                    )}
-                >
-                    {!isLoading && (
-                        <div className="absolute inset-0 rounded-full bg-brand-yellow animate-gentle-ping"></div>
-                    )}
-                    {isLoading ? (
-                        <Loader2 className="w-5 h-5 text-white relative z-10 animate-spin" />
-                    ) : (
-                        <Send className="w-4 h-4 text-white ml-0.5 relative z-10" />
-                    )}
-                </button>
-            </div>
         </Card>
     );
 }

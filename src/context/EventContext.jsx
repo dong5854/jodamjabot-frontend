@@ -16,6 +16,7 @@ export function EventProvider({ children }) {
   const [eventData, setEventData] = useState({
     id: null,
     thread_id: null,
+    event_name: null,
     status_code: "PENDING",
     next_node: null,
     snapshot: null
@@ -26,6 +27,7 @@ export function EventProvider({ children }) {
       ...prev,
       id: data.id || data.event_id || prev.id,
       thread_id: data.thread_id || prev.thread_id,
+      event_name: data.event_name || data.name || data.title || data.description || (data.id && data.id !== prev.id ? null : prev.event_name),
       status_code: data.status_code || prev.status_code,
       next_node: data.next_node || (data.snapshot?.next?.[0]) || prev.next_node,
       snapshot: data.snapshot || prev.snapshot
@@ -36,6 +38,7 @@ export function EventProvider({ children }) {
     setEventData({
       id: null,
       thread_id: null,
+      event_name: null,
       status_code: "PENDING",
       next_node: null,
       snapshot: null

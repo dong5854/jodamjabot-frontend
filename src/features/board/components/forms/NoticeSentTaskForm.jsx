@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
  * @param {boolean} props.isSelecting - Status representing if choice updating API call is running
  * @param {Function} props.onSelectNotice - Hook-injected callback to persist notice selection
  */
-export function NoticeSentTaskForm({ 
-    notice, 
-    isSelecting, 
+export function NoticeSentTaskForm({
+    notice,
+    isSelecting,
     onSelectNotice,
     // Supporting direct flat props from BoardView task-feed
     postId,
@@ -52,29 +52,26 @@ export function NoticeSentTaskForm({
     const cards = [
         {
             type: "polite",
-            title: "정중한 스타일",
-            description: "사내 공문 및 진중한 격식에 적합",
-            icon: <MessageSquare className="w-5 h-5 text-indigo-500" />,
+            title: "정중한 톤",
+            icon: <MessageSquare className="w-5 h-5 text-brand-green" />,
             content: activeNotice?.polite_comment || activeNotice?.polite_content,
         },
         {
             type: "cheerful",
-            title: "발랄한 스타일",
-            description: "친근하고 긍정적인 무드의 공지에 적합",
+            title: "발랄한 톤",
             icon: <Heart className="w-5 h-5 text-rose-500" />,
             content: activeNotice?.cheerful_comment || activeNotice?.cheerful_content,
         },
         {
             type: "funny",
-            title: "유쾌한 스타일",
-            description: "위트 있고 재미있는 팀 분위기에 적합",
+            title: "유쾌한 톤",
             icon: <Smile className="w-5 h-5 text-amber-500" />,
             content: activeNotice?.funny_comment || activeNotice?.funny_content,
         }
     ];
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="flex flex-col gap-6 w-full">
             {cards.map((card) => {
                 const isSelected = activeNotice?.selected_ai_type?.toUpperCase() === card.type.toUpperCase();
 
@@ -84,8 +81,8 @@ export function NoticeSentTaskForm({
                         className={cn(
                             "rounded-xl transition-all duration-300 relative flex flex-col h-auto",
                             isSelected
-                                ? "bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-lg scale-[1.02]"
-                                : "border border-gray-150 bg-white hover:border-gray-300 hover:shadow-md"
+                                ? "bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-lg scale-[1.02] ring-0 focus:ring-0 outline-none"
+                                : "border border-gray-150 bg-white hover:border-gray-300 hover:shadow-md ring-0 focus:ring-0 outline-none"
                         )}
                     >
                         {/* Selected Card utilizes bg-brand-green/10 background, non-selected gets white */}
@@ -105,20 +102,19 @@ export function NoticeSentTaskForm({
                                 </div>
                             )}
 
-                            <CardHeader className="pb-4 pt-6 px-6">
-                                <div className="flex items-center gap-2.5 mb-2">
+                            <CardHeader className="pb-2 pt-5 px-6">
+                                <div className="flex items-center gap-2.5">
                                     <div className="p-2 bg-gray-50 rounded-lg border border-gray-150">
                                         {card.icon}
                                     </div>
                                     <CardTitle className="text-lg font-bold text-gray-900">{card.title}</CardTitle>
                                 </div>
-                                <CardDescription className="text-xs text-gray-500">{card.description}</CardDescription>
                             </CardHeader>
 
                             <CardContent className="flex-grow px-6 py-2">
                                 {/* Whitespace preservation + fluid padding & heights */}
                                 <div className={cn(
-                                    "rounded-xl p-4 border h-auto whitespace-pre-wrap text-sm text-gray-700 leading-relaxed font-medium transition-colors",
+                                    "w-full rounded-xl p-4 border h-auto whitespace-pre-wrap text-left text-sm text-gray-700 leading-relaxed font-medium transition-colors",
                                     isSelected
                                         ? "bg-white/80 border-brand-green/20"
                                         : "bg-gray-50/50 border-gray-150"
@@ -147,15 +143,15 @@ export function NoticeSentTaskForm({
                                     onClick={() => onSelectNotice(card.type)}
                                     disabled={isSelecting}
                                     className={cn(
-                                        "flex-1 font-bold transition-all h-10 shadow-sm rounded-lg",
+                                        "flex-1 font-bold transition-all h-auto py-2.5 shadow-md rounded-lg border-0",
                                         isSelected
-                                            ? "bg-brand-green hover:bg-brand-green text-white cursor-default"
-                                            : "bg-brand-green hover:bg-brand-green/90 text-white"
+                                            ? "bg-brand-green text-white cursor-default"
+                                            : "bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white"
                                     )}
                                 >
                                     {isSelecting ? (
                                         <div className="flex items-center justify-center gap-2">
-                                            <Loader2 className="w-4 h-4 animate-spin text-brand-green" />
+                                            <Loader2 className="w-4 h-4 animate-spin text-white" />
                                             <span>선택 중...</span>
                                         </div>
                                     ) : isSelected ? (

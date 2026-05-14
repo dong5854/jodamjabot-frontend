@@ -39,16 +39,18 @@ function adaptBoardItem(item) {
   if (item.type === "vote") {
     const options = Array.isArray(item.payload?.options)
       ? item.payload.options.map((o) => ({
-          id: o.id,
-          label: o.title ?? "",
-          votes: o.vote_count ?? 0,
-        }))
+        id: o.id,
+        label: o.title ?? "",
+        votes: o.vote_count ?? 0,
+      }))
       : [];
     return {
       ...base,
       options,
       category: item.payload?.category ?? null,
       eventId: item.payload?.event?.id ?? item.payload?.event_id ?? item.payload?.event?.event_id ?? null,
+      threadId: item.payload?.event?.thread_id ?? item.payload?.thread_id ?? null,
+      nextNode: item.payload?.event?.stage ?? item.payload?.event?.status_code ?? item.payload?.next_node ?? null,
       allowAddOption: !!item.payload?.allow_add_option,
       allowMultipleChoice: !!item.payload?.allow_multiple_choice,
     };
@@ -81,20 +83,47 @@ function adaptBoardItem(item) {
       cheerful_content: item.cheerful_content ?? item.payload?.cheerful_content ?? item.payload?.cheerful_comment ?? null,
       funny_content: item.funny_content ?? item.payload?.funny_content ?? item.payload?.funny_comment ?? null,
       selected_ai_type: item.selected_ai_type ?? item.payload?.selected_ai_type ?? null,
-      eventId: item.event_id ?? item.payload?.event_id ?? null,
+      eventId: item.event_id ?? item.payload?.event_id ?? item.payload?.id ?? null,
+      threadId: item.payload?.thread_id ?? null,
+      nextNode: item.payload?.next_node ?? null,
+      is_notice_generated: item.is_notice_generated ?? item.payload?.is_notice_generated ?? false,
+      vote: item.payload?.vote ? {
+        id: item.payload.vote.id,
+        title: item.payload.vote.title,
+        options: item.payload.vote.options?.map(o => ({
+          id: o.id,
+          label: o.title,
+          votes: o.vote_count
+        })) || [],
+        isVoted: item.payload.vote.is_voted,
+        isActive: item.payload.vote.status === "InProgress",
+        category: item.payload.vote.category,
+        createdAt: item.payload.vote.created_at,
+        author: item.payload.vote.creator_name || "시스템",
+        content: item.payload.vote.title, // Use title as content fallback
+        event_id: item.payload.id // Link back to event
+      } : null
     };
   }
 
   return base;
 }
 
+let isSyncAborted = false;
+
 export const boardService = {
+  /** @returns {boolean} */
+  getIsSyncAborted: () => isSyncAborted,
+  /** @param {boolean} val */
+  setSyncAborted: (val) => { isSyncAborted = val; },
+
   /**
    * 통합 게시글 목록을 조회합니다.
    * @param {{ limit?: number, offset?: number }} [params]
    * @returns {Promise<Array<object>>} BoardView post 객체 배열.
    */
   async getPosts({ limit = DEFAULT_LIMIT, offset = 0 } = {}) {
+    isSyncAborted = false; // 새로운 목록 조회 시 중단 플래그 초기화
     const url = `/api/v1/board/posts?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
     const res = await apiClient.get(url);
     if (!res.ok) {
@@ -141,7 +170,8 @@ export const boardService = {
    * @returns {Promise<object>}
    */
   async submitVote(postId, optionId, userId) {
-    const res = await apiClient.post(`/api/v1/votes/${postId}/submit`, {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const res = await apiClient.post(`/api/v1/votes/${rawId}/submit`, {
       option_id: optionId,
       user_id: userId,
     });
@@ -163,7 +193,8 @@ export const boardService = {
    * @returns {Promise<{ id:number, label:string, votes:number }[]>}
    */
   async addVoteOption(postId, { adderId, title }) {
-    const res = await apiClient.post(`/api/v1/votes/${postId}/options`, {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
+    const res = await apiClient.post(`/api/v1/votes/${rawId}/options`, {
       adder_id: adderId,
       title,
     });
@@ -193,21 +224,31 @@ export const boardService = {
     throw new Error("게시글 삭제 API 는 아직 백엔드에 구현되어 있지 않습니다.");
   },
 
-  /**
-   * 투표를 강제 종료합니다 (백엔드 라우트는 POST).
-   * @param {number|string} postId
-   * @returns {Promise<object>}
-   */
   async closeVote(postId) {
-    const res = await apiClient.post(`/api/v1/votes/${postId}/close`);
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => ({}));
-      const error = new Error(errBody.message || "투표 종료에 실패했습니다.");
-      error.status = res.status;
-      error.details = errBody;
-      throw error;
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
+    try {
+      const res = await apiClient.post(`/api/v1/votes/${rawId}/close`);
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        const error = new Error(errBody.message || "투표 종료에 실패했습니다.");
+        error.status = res.status;
+        error.details = errBody;
+        throw error;
+      }
+      const json = await res.json();
+      // json.data contains the VoteResponse
+      return adaptBoardItem({
+        type: "vote",
+        ...json.data
+      });
+    } catch (err) {
+      // [Stage 3a Debug] 백엔드 트랜잭션 충돌(500) 및 CORS 누락 대응
+      if (err.status === 500 || (err.name === "TypeError" && err.message === "Failed to fetch")) {
+        console.error("Backend Transaction Conflict detected (500 or CORS error during 500)");
+        throw new Error("서버 부하로 인해 처리가 지연 중입니다. 잠시 후 다시 시도하거나 상태 전이 로직을 점검하세요.");
+      }
+      throw err;
     }
-    return await res.json();
   },
 
   /**
@@ -240,8 +281,9 @@ export const boardService = {
    * @returns {Promise<object>} 배차 결과 데이터
    */
   async playCarDispatch(postId) {
+    const rawId = String(postId).replace(/^(vote_|task_|notice_|event_)/, "");
     const res = await apiClient.post("/api/v1/car-dispatch/play", {
-      vote_id: postId,
+      vote_id: Number(rawId),
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));

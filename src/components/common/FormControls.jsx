@@ -477,3 +477,65 @@ export function FormMultiSelect({ label, name, value = [], onChange, options, di
         </div>
     );
 }
+
+/**
+ * 버튼 그룹을 활용한 선택 폼 컴포넌트 (프리미엄 디자인)
+ * @param {Object} props - 컴포넌트 속성
+ * @param {string} [props.label] - 상단 레이블 텍스트
+ * @param {string} props.name - 필드명
+ * @param {string|number|Array<string|number>} [props.value] - 선택된 값 또는 값들의 배열
+ * @param {Function} props.onChange - 값 변경 핸들러
+ * @param {boolean} [props.disabled] - 비활성화 여부
+ * @param {Array<{value: string|number, label: string}>} props.options - 선택 가능한 옵션 배열
+ * @param {boolean} [props.isMulti] - 다중 선택 여부
+ * @param {string} [props.gridCols] - 그리드 열 수 (Tailwind 클래스, 예: 'grid-cols-4')
+ * @returns {JSX.Element}
+ */
+export function FormButtonGroup({ label, name, value, onChange, disabled, options, isMulti = false, gridCols = "" }) {
+    const handleSelect = (val) => {
+        if (isMulti) {
+            const currentValues = Array.isArray(value) ? value : [];
+            const nextValue = currentValues.includes(val)
+                ? currentValues.filter(v => v !== val)
+                : [...currentValues, val];
+            onChange({ target: { name, value: nextValue } });
+        } else {
+            onChange({ target: { name, value: val } });
+        }
+    };
+
+    return (
+        <div className="space-y-2">
+            {label && <label className="block text-xs font-semibold text-gray-500 ml-1">{label}</label>}
+            <div className={cn(
+                "gap-2",
+                gridCols ? `grid ${gridCols}` : "flex flex-wrap"
+            )}>
+                {options.map((opt) => {
+                    const isSelected = isMulti 
+                        ? (Array.isArray(value) && value.includes(opt.value))
+                        : value === opt.value;
+                    
+                    return (
+                        <button
+                            key={opt.value}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => handleSelect(opt.value)}
+                            className={cn(
+                                "px-3 py-2.5 rounded-xl text-[13px] font-bold transition-all duration-300 border shadow-sm",
+                                isSelected 
+                                    ? "bg-brand-green border-brand-green text-white shadow-brand-green/20 scale-[1.02]" 
+                                    : "bg-white border-gray-100 text-gray-500 hover:border-brand-green/40 hover:text-brand-green hover:bg-brand-green/[0.02]",
+                                disabled && "opacity-50 cursor-not-allowed scale-100",
+                                !gridCols && "flex-1 min-w-[60px]"
+                            )}
+                        >
+                            {opt.label}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}

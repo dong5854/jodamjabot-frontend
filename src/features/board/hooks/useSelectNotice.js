@@ -21,8 +21,18 @@ export function useSelectNotice() {
             // 1. 기존에 생성된 공지가 있는지 확인
             let data = await noticeSelectionService.getExistingSummary(eventId);
             
-            // 2. 없으면 새로 생성
-            if (!data) {
+            // 2. 데이터가 없거나, 객체는 있으나 코멘트 내용이 모두 비어있는 경우 새로 생성
+            // (백엔드 응답이 null이거나, 모든 코멘트 필드가 빈 문자열인 경우 방어 코드)
+            const isDataEmpty = !data || (
+                !data.polite_comment && 
+                !data.cheerful_comment && 
+                !data.funny_comment &&
+                !data.polite_content &&
+                !data.cheerful_content &&
+                !data.funny_content
+            );
+
+            if (isDataEmpty) {
                 data = await noticeSelectionService.generateSummary(eventId);
             }
             

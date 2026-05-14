@@ -6,8 +6,7 @@ import { useSelectNotice } from "@/features/board/hooks/useSelectNotice";
 import { NoticeSentTaskForm } from "@/features/board/components/forms/NoticeSentTaskForm";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Sparkles, ArrowLeft } from "lucide-react";
+import { Sparkles, ArrowLeft, Loader2 } from "lucide-react";
 
 export default function EventNoticesPage() {
     const params = useParams();
@@ -44,29 +43,9 @@ export default function EventNoticesPage() {
 
     if (isLoading) {
         return (
-            <main className="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
-                <div className="flex items-center gap-4">
-                    <Skeleton className="h-9 w-24" />
-                    <Skeleton className="h-9 w-64" />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8" aria-live="polite">
-                    {[1, 2, 3].map((n) => (
-                        <Card key={n} className="h-96 border-gray-150">
-                            <CardHeader className="space-y-2">
-                                <Skeleton className="h-6 w-1/3" />
-                                <Skeleton className="h-4 w-1/2" />
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                <Skeleton className="h-4 w-full" />
-                                <Skeleton className="h-4 w-5/6" />
-                                <Skeleton className="h-4 w-4/5" />
-                            </CardContent>
-                            <CardFooter>
-                                <Skeleton className="h-10 w-full" />
-                            </CardFooter>
-                        </Card>
-                    ))}
-                </div>
+            <main className="w-full max-w-4xl mx-auto px-4 py-32 flex flex-col items-center justify-center gap-4">
+                <Loader2 className="w-10 h-10 animate-spin text-brand-green" />
+                <p className="text-sm font-bold text-gray-500 animate-pulse">AI 공지 스타일을 불러오는 중입니다...</p>
             </main>
         );
     }
@@ -112,13 +91,24 @@ export default function EventNoticesPage() {
                 </div>
             </div>
 
-            {/* 카드 리스트 그리드 */}
-            <NoticeSentTaskForm
-                notice={notice}
-                isSelecting={isSelecting}
-                onSelectNotice={handleSelect}
-            />
+            {/* AI 공지 스타일 선택 컨테이너 (첨부 이미지 디자인 반영) */}
+            <div className="bg-white rounded-2xl border border-brand-green/20 p-8 shadow-sm relative overflow-hidden">
+                {/* 배경에 아주 은은한 그라데이션 포인트 */}
+                <div className="absolute top-0 right-0 w-64 h-64 bg-brand-green/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl pointer-events-none" />
+                
+                <div className="flex items-center gap-2.5 mb-8 relative z-10">
+                    <div className="w-2.5 h-2.5 rounded-full bg-brand-green animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
+                    <h3 className="text-base font-bold text-gray-900">맞춤 공지 스타일 추천 (3종)</h3>
+                </div>
+                
+                <div className="relative z-10">
+                    <NoticeSentTaskForm
+                        notice={notice}
+                        isSelecting={isSelecting}
+                        onSelectNotice={handleSelect}
+                    />
+                </div>
+            </div>
         </main>
     );
 }
-
