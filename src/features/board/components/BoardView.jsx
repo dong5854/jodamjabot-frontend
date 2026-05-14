@@ -12,7 +12,7 @@ import { useSummary } from "@/features/board/hooks/useSummary";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Megaphone, Calendar, MapPin, Utensils, Wand2 } from "lucide-react";
+import { Megaphone, Calendar, MapPin, Utensils, Wand2, Loader2 } from "lucide-react";
 
 export function BoardView() {
     const { isAdminMode, userId, user, userRole, toggleAdminMode } = useUser();
@@ -96,12 +96,16 @@ export function BoardView() {
     };
 
     if (isLoading) {
-        return <BoardCardSkeletonList count={2} />;
+        return (
+            <div className="flex items-center justify-center py-20">
+                <Loader2 className="w-8 h-8 animate-spin text-brand-green" />
+            </div>
+        );
     }
 
     return (
         <div className="flex flex-col gap-6">
-            {isAdminMode && (userRole === "CULTURE_MANAGER" || user?.userRole === "CULTURE_MANAGER") && completedEvents.length > 0 && (
+            {isAdminMode && (userRole === "CULTURE_MANAGER" || user?.userRole === "CULTURE_MANAGER" || userRole === "ADMIN" || user?.userRole === "ADMIN") && completedEvents.length > 0 && (
                 <div className="flex flex-col gap-4 p-5 bg-brand-green/5 rounded-2xl border border-brand-green/10">
                     <h3 className="text-sm font-bold text-brand-green flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-brand-green animate-pulse"></span>

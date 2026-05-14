@@ -145,7 +145,7 @@ export function ScheduleVoteForm({ post, index = 0, isAdminMode, onDelete, onClo
     };
 
     return (
-        <Card className="h-full w-full ] flex flex-col border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
+        <Card className="h-full w-full flex flex-col border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
             <CardHeader className="bg-gray-50/50 pb-4 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">

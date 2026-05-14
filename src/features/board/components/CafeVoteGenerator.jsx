@@ -198,13 +198,9 @@ export function CafeInputCard({ isLoading, onSubmit }) {
         </form>
 
         {isLoading && (
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="border border-gray-100 rounded-md p-3 bg-gray-50/50">
-                <Skeleton className="h-4 w-1/2 mb-2" />
-                <Skeleton className="h-3 w-3/4" />
-              </div>
-            ))}
+          <div className="mt-6 py-12 flex flex-col items-center justify-center gap-3 bg-gray-50/50 rounded-xl border border-dashed border-gray-200">
+            <RefreshCw className="w-8 h-8 animate-spin text-brand-green" />
+            <p className="text-xs font-bold text-gray-400">메뉴 후보를 생성하고 있습니다...</p>
           </div>
         )}
       </CardContent>

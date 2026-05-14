@@ -3,7 +3,7 @@ import { useGenerateNotice } from "@/features/board/hooks/useGenerateNotice";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Wand2, Copy, Check } from "lucide-react";
+import { Wand2, Copy, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -64,24 +64,11 @@ export function NoticeGenerator({ className }) {
         </div>
       )}
 
-      {/* 로딩 스켈레톤 */}
+      {/* 로딩 상태 (중앙 스피너) */}
       {isLoading && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <Card key={i} className="flex flex-col min-h-[300px]">
-              <CardHeader className="pb-3 border-b border-gray-100">
-                <Skeleton className="h-6 w-3/4 mb-2" />
-                <Skeleton className="h-4 w-1/2" />
-              </CardHeader>
-              <CardContent className="pt-6 space-y-3 flex-grow">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-                <Skeleton className="h-4 w-4/5" />
-                <Skeleton className="h-4 w-full" />
-              </CardContent>
-            </Card>
-          ))}
+        <div className="py-20 flex flex-col items-center justify-center gap-4 bg-gray-50/50 rounded-xl border border-dashed border-gray-200">
+          <Loader2 className="w-10 h-10 animate-spin text-brand-green" />
+          <p className="text-sm font-bold text-gray-500">AI가 공지문을 생성하고 있습니다...</p>
         </div>
       )}
 
