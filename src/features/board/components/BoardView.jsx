@@ -5,35 +5,20 @@ import { useUser } from "@/context/UserContext";
 import { NoticeForm } from "./NoticeForm";
 import { VoteView } from "./VoteView";
 import { TaskView } from "./TaskView";
-import { NoticeSentTaskForm } from "./forms/NoticeSentTaskForm";
 import { PendingEventCard } from "./PendingEventCard";
 import { BoardCardSkeletonList } from "./BoardCardSkeleton";
 import { boardService } from "@/features/board/services/boardService";
 import { useSummary } from "@/features/board/hooks/useSummary";
-import { useSelectNotice } from "@/features/board/hooks/useSelectNotice";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Megaphone, Calendar, MapPin, Utensils, Wand2 } from "lucide-react";
 
 export function BoardView() {
-    const { isAdminMode, userId, user, toggleAdminMode } = useUser();
+    const { isAdminMode, userId, user, userRole, toggleAdminMode } = useUser();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { events: completedEvents, fetchCompletedEvents } = useSummary();
-    const { isSelecting, selectNotice } = useSelectNotice();
-
-    const handleSelectNotice = async (eventId, type) => {
-        try {
-            await selectNotice(eventId, type);
-            alert("공지 스타일이 최종 선택되었습니다.");
-            // Refetch posts to update selection state in the feed
-            const data = await boardService.getPosts();
-            setPosts(data);
-        } catch (err) {
-            alert(err.message || "공지 선택 업데이트에 실패했습니다.");
-        }
-    };
 
     // Parse ?admin=true parameter and enable admin/agent mode if requested
     useEffect(() => {
@@ -116,7 +101,7 @@ export function BoardView() {
 
     return (
         <div className="flex flex-col gap-6">
-            {isAdminMode && completedEvents.length > 0 && (
+            {isAdminMode && (userRole === "CULTURE_MANAGER" || user?.userRole === "CULTURE_MANAGER") && completedEvents.length > 0 && (
                 <div className="flex flex-col gap-4 p-5 bg-brand-green/5 rounded-2xl border border-brand-green/10">
                     <h3 className="text-sm font-bold text-brand-green flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-brand-green animate-pulse"></span>
@@ -132,8 +117,12 @@ export function BoardView() {
 
             <div className="flex flex-col gap-6">
                 {posts.map((post, idx) => {
-                const isNoticeTask = post.type === "NOTICE_TASK" || post.type === "notice_task" || post.type === "NOTICE_SENT" || (post.type === "task" && post.status === "NOTICE_SENT");
-                if (post.type !== "notice" && post.type !== "vote" && post.type !== "task" && !isNoticeTask) return null;
+                if (post.type !== "notice" && post.type !== "vote" && post.type !== "task") return null;
+
+                // 공지 생성 태스크(NOTICE_SENT)는 상단 완료 행사 타일(PendingEventCard)에서 전담하므로 피드 렌더링에서 제외
+                if (post.type === "NOTICE_TASK" || post.type === "notice_task" || post.type === "NOTICE_SENT" || (post.type === "task" && post.status === "NOTICE_SENT")) {
+                    return null;
+                }
 
                 // 일반 사용자에게는 메뉴 추천, 식당 검색 태스크 폼이 렌더링되지 않으므로 (return null)
                 // 껍데기 래퍼(그라데이션 테두리)가 남아서 선처럼 보이는 현상을 방지하기 위해 여기서 미리 거름
@@ -166,17 +155,6 @@ export function BoardView() {
                                     post={post} 
                                     isAdminMode={isAdminMode} 
                                     onDelete={() => handleDelete(post.id)} 
-                                />
-                            )}
-                            {isNoticeTask && (
-                                <NoticeSentTaskForm 
-                                    postId={post.id}
-                                    polite_content={post.polite_content || post.polite_comment}
-                                    cheerful_content={post.cheerful_content || post.cheerful_comment}
-                                    funny_content={post.funny_content || post.funny_comment}
-                                    selected_ai_type={post.selected_ai_type}
-                                    isSelecting={isSelecting}
-                                    onSelectNotice={(type) => handleSelectNotice(post.eventId || post.id, type)}
                                 />
                             )}
                         </div>

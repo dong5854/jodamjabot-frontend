@@ -54,7 +54,7 @@ export function SummaryDashboard() {
                     <SummaryEventCard
                         key={event.id}
                         event={event}
-                        onGenerate={() => generateSummary(event.id)}
+                        onGenerateSummary={generateSummary}
                         isGenerating={generatingEventId === event.id}
                         comments={commentsCache[event.id]}
                         error={generatingEventId === event.id ? generateError : null}

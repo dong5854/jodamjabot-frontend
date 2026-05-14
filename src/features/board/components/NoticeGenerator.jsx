@@ -89,24 +89,21 @@ export function NoticeGenerator({ className }) {
       {!isLoading && data && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-500 slide-in-from-bottom-4">
           <NoticeCard 
-            title="정중한 스타일" 
-            description="격식을 차려야 하는 전체 공지에 적합합니다."
+            title="정중한 톤" 
             content={data.polite_content} 
             index={0} 
             copiedIndex={copiedIndex} 
             onCopy={handleCopy} 
           />
           <NoticeCard 
-            title="발랄한 스타일" 
-            description="친근하고 부드러운 분위기의 공지에 적합합니다."
+            title="발랄한 톤" 
             content={data.cheerful_content} 
             index={1} 
             copiedIndex={copiedIndex} 
             onCopy={handleCopy} 
           />
           <NoticeCard 
-            title="재미있는 스타일" 
-            description="유머가 필요하거나 가벼운 모임 공지에 적합합니다."
+            title="유쾌한 톤" 
             content={data.funny_content} 
             index={2} 
             copiedIndex={copiedIndex} 
@@ -118,30 +115,27 @@ export function NoticeGenerator({ className }) {
   );
 }
 
-function NoticeCard({ title, description, content, index, copiedIndex, onCopy }) {
+function NoticeCard({ title, content, index, copiedIndex, onCopy }) {
   const isCopied = copiedIndex === index;
   
   return (
     <Card className="flex flex-col h-full hover:shadow-md transition-shadow border-0 ring-0 shadow-none bg-transparent rounded-none overflow-hidden">
-      <CardHeader className="pb-3 border-b border-gray-50 bg-gray-50/50">
-        <div className="flex justify-between items-start">
-          <div>
-            <CardTitle className="text-lg text-gray-800">{title}</CardTitle>
-            <p className="text-sm text-gray-500 mt-1">{description}</p>
-          </div>
+      <CardHeader className="pb-2 border-b border-gray-50 bg-gray-50/50 py-3 px-4">
+        <div className="flex justify-between items-center gap-2">
+          <CardTitle className="text-lg font-semibold text-gray-800">{title}</CardTitle>
           <Button 
             variant="ghost" 
             size="icon" 
             onClick={() => onCopy(content, index)}
-            className="h-8 w-8 text-gray-500 hover:text-gray-900"
+            className="h-8 w-8 text-gray-500 hover:text-gray-900 shrink-0"
             title="복사하기"
           >
             {isCopied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="pt-4 flex-grow">
-        <div className="bg-gray-50 rounded-md p-4 h-full whitespace-pre-wrap text-sm text-gray-700 leading-relaxed border border-gray-100">
+      <CardContent className="pt-4 flex-grow px-4 py-3">
+        <div className="bg-gray-50 rounded-md p-4 h-full whitespace-pre-wrap text-sm text-gray-700 leading-relaxed border border-gray-100 font-medium">
           {content}
         </div>
       </CardContent>

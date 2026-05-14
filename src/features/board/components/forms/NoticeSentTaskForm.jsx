@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
  * @param {boolean} props.isSelecting - Status representing if choice updating API call is running
  * @param {Function} props.onSelectNotice - Hook-injected callback to persist notice selection
  */
-export function NoticeSentTaskForm({ 
-    notice, 
-    isSelecting, 
+export function NoticeSentTaskForm({
+    notice,
+    isSelecting,
     onSelectNotice,
     // Supporting direct flat props from BoardView task-feed
     postId,
@@ -52,29 +52,26 @@ export function NoticeSentTaskForm({
     const cards = [
         {
             type: "polite",
-            title: "정중한 스타일",
-            description: "사내 공문 및 진중한 격식에 적합",
+            title: "정중한 톤",
             icon: <MessageSquare className="w-5 h-5 text-indigo-500" />,
             content: activeNotice?.polite_comment || activeNotice?.polite_content,
         },
         {
             type: "cheerful",
-            title: "발랄한 스타일",
-            description: "친근하고 긍정적인 무드의 공지에 적합",
+            title: "발랄한 톤",
             icon: <Heart className="w-5 h-5 text-rose-500" />,
             content: activeNotice?.cheerful_comment || activeNotice?.cheerful_content,
         },
         {
             type: "funny",
-            title: "유쾌한 스타일",
-            description: "위트 있고 재미있는 팀 분위기에 적합",
+            title: "유쾌한 톤",
             icon: <Smile className="w-5 h-5 text-amber-500" />,
             content: activeNotice?.funny_comment || activeNotice?.funny_content,
         }
     ];
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="flex flex-col gap-4 w-full">
             {cards.map((card) => {
                 const isSelected = activeNotice?.selected_ai_type?.toUpperCase() === card.type.toUpperCase();
 
@@ -105,14 +102,13 @@ export function NoticeSentTaskForm({
                                 </div>
                             )}
 
-                            <CardHeader className="pb-4 pt-6 px-6">
-                                <div className="flex items-center gap-2.5 mb-2">
+                            <CardHeader className="pb-2 pt-5 px-6">
+                                <div className="flex items-center gap-2.5">
                                     <div className="p-2 bg-gray-50 rounded-lg border border-gray-150">
                                         {card.icon}
                                     </div>
                                     <CardTitle className="text-lg font-bold text-gray-900">{card.title}</CardTitle>
                                 </div>
-                                <CardDescription className="text-xs text-gray-500">{card.description}</CardDescription>
                             </CardHeader>
 
                             <CardContent className="flex-grow px-6 py-2">
