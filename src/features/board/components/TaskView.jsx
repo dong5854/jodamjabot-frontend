@@ -15,7 +15,7 @@ export function TaskView({ post, isAdminMode, onDelete }) {
     const status = post.status;
 
     switch (status) {
-        case "MENU_REC":
+        case "DATE_CONFIRMED":
             return <MenuRecTaskForm post={post} isAdminMode={isAdminMode} onDelete={onDelete} />;
         case "REST_SEARCH":
             return <RestSearchTaskForm post={post} isAdminMode={isAdminMode} onDelete={onDelete} />;
@@ -36,9 +36,9 @@ export function TaskView({ post, isAdminMode, onDelete }) {
                                         <Clock className="w-3 h-3 mr-1" />
                                         {post.createdAt?.substring(0, 10).replace(/-/g, '. ')}
                                     </span>
-                                    <Button 
-                                        variant="ghost" 
-                                        size="sm" 
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
                                         onClick={onDelete}
                                         className="h-7 w-7 p-0 text-gray-400 hover:text-red-500 hover:bg-red-50"
                                     >
@@ -51,7 +51,7 @@ export function TaskView({ post, isAdminMode, onDelete }) {
                                 관리자 도구 • {post.author || "조직문화팀"}
                             </CardDescription>
                         </CardHeader>
-                        
+
                         <CardContent className="pt-6 pb-8 flex-grow flex flex-col items-center justify-center text-center gap-4 bg-white rounded-b-xl">
                             <div className="p-3 bg-brand-green/10 rounded-full text-brand-green">
                                 <Megaphone className="w-6 h-6 animate-pulse" />
@@ -83,7 +83,7 @@ export function TaskView({ post, isAdminMode, onDelete }) {
                             <span className={cn(
                                 "text-xs font-bold px-2.5 py-1 rounded-md",
                                 status === "DATE_VOTING"
-                                    ? "bg-brand-green/10 text-brand-green" 
+                                    ? "bg-brand-green/10 text-brand-green"
                                     : "bg-gray-100 text-gray-500"
                             )}>
                                 {status === "DATE_VOTING" ? "일정 투표 대기" : "진행 대기"}
@@ -93,9 +93,9 @@ export function TaskView({ post, isAdminMode, onDelete }) {
                                     <Clock className="w-3 h-3 mr-1" />
                                     {post.createdAt?.substring(0, 10).replace(/-/g, '. ')}
                                 </span>
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm" 
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
                                     onClick={onDelete}
                                     className="h-7 w-7 p-0 text-gray-400 hover:text-red-500 hover:bg-red-50"
                                 >
@@ -108,11 +108,11 @@ export function TaskView({ post, isAdminMode, onDelete }) {
                             관리자 도구 • {post.author}
                         </CardDescription>
                     </CardHeader>
-                    
+
                     <CardContent className="pt-5 pb-8 flex-grow relative">
                         <div className="text-center py-6 text-sm text-gray-500">
                             {status === "DATE_VOTING"
-                                ? "투표 데이터를 불러오는 중이거나 아직 생성되지 않았습니다." 
+                                ? "투표 데이터를 불러오는 중이거나 아직 생성되지 않았습니다."
                                 : "현재 단계에서는 필요한 액션이 없습니다."}
                         </div>
                     </CardContent>
