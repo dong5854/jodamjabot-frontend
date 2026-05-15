@@ -2,10 +2,15 @@
 
 import { useCallback, useState } from "react";
 import { MessageList } from "./MessageList";
+import { SnackMessageList } from "./snackforms/SnackMessageList";
+import { SnackActionToolbar } from "./snackforms/SnackActionToolbar";
 import { Send } from "lucide-react";
 import { RestaurantForm, restaurantConfig } from "./forms/RestaurantForm";
-import { SnackForm, snackConfig } from "./forms/SnackForm";
+import { snackThemeConfig } from "../constants/snackTheme";
 import { RandomForm, randomConfig } from "./forms/RandomForm";
+import { ChatInput } from "./ChatInput";
+import { useSnackChat } from "../hooks/useSnackChat";
+import { cn } from "@/lib/utils";
 import { LuckyDrawForm, luckyDrawConfig } from "./forms/LuckyDrawForm";
 import { CarDispatchForm, carDispatchConfig } from "./forms/CarDispatchForm";
 import { CarDispatchVoteEmbed, carDispatchVoteEmbedConfig } from "./forms/CarDispatchVoteEmbed";
@@ -17,7 +22,7 @@ import { useOptionForm } from "../hooks/useOptionForm";
 // 자체 상태를 가진 임베드 컴포넌트로 폼 영역을 통째로 갈아끼운다.
 const THEME_REGISTRY = {
     restaurant: { Component: RestaurantForm, ...restaurantConfig },
-    snack: { Component: SnackForm, ...snackConfig },
+    snack: snackThemeConfig,
     random: { Component: RandomForm, ...randomConfig },
     lucky_draw: { Component: LuckyDrawForm, ...luckyDrawConfig },
     car_dispatch: { Component: CarDispatchVoteEmbed, ...carDispatchVoteEmbedConfig },
@@ -29,7 +34,60 @@ export function OptionView({ theme }) {
     if (currentTheme.embed) {
         return <EmbeddedThemeView theme={theme} themeConfig={currentTheme} />;
     }
+    if (currentTheme.chatInput) {
+        return <ChatInputThemeView themeConfig={currentTheme} />;
+    }
     return <StandardThemeView theme={theme} themeConfig={currentTheme} />;
+}
+
+function ChatInputThemeView({ themeConfig }) {
+    const { greeting, inputPlaceholder } = themeConfig;
+    const {
+        messages,
+        isLoading,
+        sendMessage,
+        toggleBookmark,
+        showAllSnacks,
+        showBookmarkedSnacks,
+        showRecentSnacks,
+        deleteNonBookmarkedSnacks,
+    } = useSnackChat(greeting);
+
+    return (
+        <div className="flex flex-col h-full bg-white min-h-0">
+            <SnackMessageList
+                messages={messages}
+                isLoading={isLoading}
+                onToggleBookmark={toggleBookmark}
+            />
+
+            <div className="py-4 sm:py-6 bg-white border-t border-gray-100 shrink-0 overflow-x-auto">
+                <div className="max-w-3xl mx-auto px-4 sm:px-6 relative w-full min-w-0">
+                    <ChatInput
+                            placeholder={
+                            isLoading
+                                ? "트렌드 간식을 찾고 있습니다..."
+                                : inputPlaceholder
+                        }
+                        onEnter={sendMessage}
+                        disabled={isLoading}
+                        className={cn(
+                            "w-full",
+                            isLoading && "opacity-60 cursor-not-allowed"
+                            )}
+                    />
+                    <SnackActionToolbar
+                        className="absolute left-full ml-2 sm:ml-3 bottom-0"
+                        onShowAll={showAllSnacks}
+                        onShowRecent={showRecentSnacks}
+                        onShowBookmarked={showBookmarkedSnacks}
+                        onDeleteNonBookmarked={deleteNonBookmarkedSnacks}
+                        disabled={isLoading}
+                    />
+                </div>
+            </div>
+        </div>
+    );
 }
 
 function StandardThemeView({ theme, themeConfig }) {
