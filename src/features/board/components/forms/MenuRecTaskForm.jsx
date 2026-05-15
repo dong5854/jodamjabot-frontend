@@ -18,12 +18,12 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
         selectedMenu, setSelectedMenu,
         isLoading, error,
         handleSelectEvent, handleConfirmInfo, handleSelectMenu,
-    } = useMenuRecommend();
+    } = useMenuRecommend(post.eventId);
 
     // 일관된 뱃지 스타일 적용 (ViewFormPattern 준수)
-    const statusConfig = { 
-        text: "메뉴 추천", 
-        bg: "bg-brand-green text-white", 
+    const statusConfig = {
+        text: "메뉴 추천",
+        bg: "bg-brand-green text-white",
         icon: <Utensils className="w-3 h-3 mr-1" />
     };
 
@@ -51,11 +51,11 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
                             {post.createdAt?.substring(0, 10).replace(/-/g, '. ')}
                         </span>
                     </div>
-                    
+
                     <div className="flex items-center gap-1.5">
-                        <Button 
-                            variant="ghost" 
-                            size="sm" 
+                        <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={onDelete}
                             className="h-7 w-7 p-0 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg"
                             title="태스크 삭제"
@@ -64,16 +64,16 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
                         </Button>
                     </div>
                 </div>
-                
+
                 <CardTitle className="text-xl font-bold text-gray-900 mb-1">{post.title || "메뉴 추천 로직 진행"}</CardTitle>
                 <CardDescription className="text-sm text-gray-400 flex items-center gap-1">
                     <Info className="w-3 h-3" /> 관리자 도구 • 조담봇이 이벤트와 날씨를 고려해 최적의 메뉴를 찾습니다.
                 </CardDescription>
             </CardHeader>
-            
+
             <CardContent className="pt-6 pb-8 flex-grow px-6 overflow-y-auto max-h-[600px] custom-scrollbar relative">
                 {isAdminMode && (
-                    <WorkflowDebugMonitor 
+                    <WorkflowDebugMonitor
                         eventId={post.eventId}
                         threadId={post.threadId}
                         status={post.status}
@@ -97,12 +97,11 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
                         )}>
                             <div className="flex items-center gap-2 mb-4">
                                 <div className="w-6 h-6 rounded-lg bg-brand-green/10 text-brand-green flex items-center justify-center font-bold text-sm shrink-0">1</div>
-                                <h3 className="text-base font-bold text-gray-900">이벤트를 선택해 주세요</h3>
+                                <h3 className="text-base font-bold text-gray-900">예정된 이벤트</h3>
                             </div>
-                            
+
                             <div className="space-y-4">
                                 <FormSelect
-                                    label="예정된 이벤트"
                                     name="event"
                                     value={selectedEventId?.toString() || ""}
                                     onChange={(e) => setSelectedEventId(e.target.value)}
@@ -110,7 +109,7 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
                                     placeholder="이벤트를 선택하세요"
                                     disabled={step > 1 || isLoading}
                                 />
-                                
+
                                 {step === 1 && (
                                     <Button
                                         onClick={handleSelectEvent}
@@ -138,7 +137,7 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
                                 <div className="w-6 h-6 rounded-lg bg-brand-green/10 text-brand-green flex items-center justify-center font-bold text-sm shrink-0">2</div>
                                 <h3 className="text-base font-bold text-gray-900">회식 일정 확인</h3>
                             </div>
-                            
+
                             <div className="grid grid-cols-1 gap-4 mb-5">
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 mb-1.5 ml-1">날짜</label>
@@ -212,7 +211,7 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
                                             {recommendations.standard_menu && (
                                                 <div className="space-y-3">
                                                     <h4 className="font-bold text-gray-800 flex items-center gap-2 text-[14px]">
-                                                        <span className="w-2 h-2 rounded-full bg-brand-green"></span> 
+                                                        <span className="w-2 h-2 rounded-full bg-brand-green"></span>
                                                         대중적인 메뉴 (Standard)
                                                     </h4>
                                                     <div className="grid grid-cols-1 gap-2.5">
@@ -229,12 +228,12 @@ export function MenuRecTaskForm({ post, isAdminMode, onDelete }) {
                                                     </div>
                                                 </div>
                                             )}
-                                            
+
                                             {/* 참신한 추천 영역 */}
                                             {recommendations.trendy_menu && (
                                                 <div className="space-y-3">
                                                     <h4 className="font-bold text-gray-800 flex items-center gap-2 text-[14px]">
-                                                        <span className="w-2 h-2 rounded-full bg-orange-400"></span> 
+                                                        <span className="w-2 h-2 rounded-full bg-orange-400"></span>
                                                         참신한 메뉴 (Trendy)
                                                     </h4>
                                                     <div className="grid grid-cols-1 gap-2.5">

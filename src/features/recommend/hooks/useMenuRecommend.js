@@ -2,11 +2,11 @@ import { useState, useEffect } from "react";
 import { recommendService } from "../services/recommendService";
 import { useUser } from "@/context/UserContext";
 
-export function useMenuRecommend() {
+export function useMenuRecommend(initialEventId = null) {
   const { userId } = useUser();
   const [step, setStep] = useState(1);
   const [events, setEvents] = useState([]);
-  const [selectedEventId, setSelectedEventId] = useState("");
+  const [selectedEventId, setSelectedEventId] = useState(initialEventId ? initialEventId.toString() : "");
   
   // 2단계 정보 상태
   const [date, setDate] = useState("");
@@ -30,23 +30,51 @@ export function useMenuRecommend() {
       try {
         const res = await recommendService.getEvents(userId);
         if (res?.data && Array.isArray(res.data)) {
-          const sortedEvents = [...res.data].sort((a, b) => {
+          let eventList = res.data;
+          
+          // 전달받은 initialEventId가 있으면 해당 이벤트만 필터링
+          if (initialEventId) {
+            eventList = eventList.filter(e => e.id.toString() === initialEventId.toString());
+          }
+
+          const sortedEvents = [...eventList].sort((a, b) => {
             const dateA = new Date(a.final_date || a.event_date || a.date || "9999-12-31");
             const dateB = new Date(b.final_date || b.event_date || b.date || "9999-12-31");
             return dateA - dateB;
           });
           setEvents(sortedEvents);
+
+          // initialEventId가 제공되어 필터링된 이벤트가 있다면 1단계를 건너뛰고 2단계로 자동 진행
+          if (initialEventId && sortedEvents.length > 0) {
+            const autoSelectEvent = sortedEvents[0];
+            setDate(autoSelectEvent.final_date || autoSelectEvent.event_date || autoSelectEvent.date || "");
+            
+            const apiMealType = autoSelectEvent.meal_type;
+            let mappedMealType = "저녁";
+            if (apiMealType === "LUNCH" || apiMealType === "점심") {
+              mappedMealType = "점심";
+            } else if (apiMealType === "DINNER" || apiMealType === "저녁") {
+              mappedMealType = "저녁";
+            }
+            setMealType(mappedMealType);
+            setStep(2);
+          }
+
         } else {
           // Fallback (API 연동 전 테스트용 더미 데이터)
-          setEvents([{ id: 1, name: "부서 월간 회식", event_date: "2026-05-15", meal_type: "저녁" }]);
+          const dummyEvents = [{ id: 1, name: "부서 월간 회식", event_date: "2026-05-15", meal_type: "저녁" }];
+          setEvents(dummyEvents);
+          if (initialEventId) setStep(2);
         }
       } catch (err) {
         console.error("이벤트 목록 로드 실패", err);
-        setEvents([{ id: 1, name: "부서 월간 회식", event_date: "2026-05-15", meal_type: "저녁" }]);
+        const dummyEvents = [{ id: 1, name: "부서 월간 회식", event_date: "2026-05-15", meal_type: "저녁" }];
+        setEvents(dummyEvents);
+        if (initialEventId) setStep(2);
       }
     };
     fetchEvents();
-  }, [userId]);
+  }, [userId, initialEventId]);
 
   // 1단계 -> 2단계
   const handleSelectEvent = () => {
@@ -116,6 +144,7 @@ export function useMenuRecommend() {
     try {
       await recommendService.selectMenu(selectedEventId, selectedMenu.trim());
       alert(`"${selectedMenu.trim()}"(으)로 메뉴가 확정되었습니다!`);
+      window.location.reload();
     } catch (err) {
       alert("메뉴 확정 중 오류가 발생했습니다: " + err.message);
     } finally {

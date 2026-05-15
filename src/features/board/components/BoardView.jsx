@@ -78,7 +78,7 @@ export function BoardView() {
             setIsSubmitting(true);
             try {
                 const updatedPost = await boardService.closeVote(id);
-                setPosts(prev => prev.map(post => 
+                setPosts(prev => prev.map(post =>
                     post.id === id ? { ...post, ...updatedPost } : post
                 ));
             } catch (err) {
@@ -121,52 +121,52 @@ export function BoardView() {
 
             <div className="flex flex-col gap-6">
                 {posts.map((post, idx) => {
-                if (post.type !== "notice" && post.type !== "vote" && post.type !== "task") return null;
+                    if (post.type !== "notice" && post.type !== "vote" && post.type !== "task") return null;
 
-                // 공지 생성 태스크(NOTICE_SENT)는 상단 완료 행사 타일(PendingEventCard)에서 전담하므로 피드 렌더링에서 제외
-                if (post.type === "NOTICE_TASK" || post.type === "notice_task" || post.type === "NOTICE_SENT" || (post.type === "task" && post.status === "NOTICE_SENT")) {
-                    return null;
-                }
+                    // 공지 생성 태스크(NOTICE_SENT)는 상단 완료 행사 타일(PendingEventCard)에서 전담하므로 피드 렌더링에서 제외
+                    if (post.type === "NOTICE_TASK" || post.type === "notice_task" || post.type === "NOTICE_SENT" || (post.type === "task" && post.status === "NOTICE_SENT")) {
+                        return null;
+                    }
 
-                // 일반 사용자에게는 메뉴 추천, 식당 검색 태스크 폼이 렌더링되지 않으므로 (return null)
-                // 껍데기 래퍼(그라데이션 테두리)가 남아서 선처럼 보이는 현상을 방지하기 위해 여기서 미리 거름
-                if (!isAdminMode && post.type === "task" && (post.status === "MENU_REC" || post.status === "REST_SEARCH")) {
-                    return null;
-                }
+                    // 일반 사용자에게는 메뉴 추천, 식당 검색 태스크 폼이 렌더링되지 않으므로 (return null)
+                    // 껍데기 래퍼(그라데이션 테두리)가 남아서 선처럼 보이는 현상을 방지하기 위해 여기서 미리 거름
+                    if (!isAdminMode && post.type === "task" && (post.status === "DATE_CONFIRMED" || post.status === "REST_SEARCH")) {
+                        return null;
+                    }
 
-                return (
-                    <div key={post.id} className="relative flex flex-col rounded-xl bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-sm hover:shadow-md transition-shadow">
-                        {/* 내부 카드의 디자인(배경색, 라운딩, 오버플로우)을 일괄 통제하는 공통 래퍼 */}
-                        <div className="flex-1 flex flex-col bg-white rounded-[10px] overflow-hidden w-full h-full relative">
-                            {post.type === "notice" && (
-                                <NoticeForm 
-                                    post={post} 
-                                    isAdminMode={isAdminMode} 
-                                    onDelete={() => handleDelete(post.id)} 
-                                />
-                            )}
-                            {post.type === "vote" && (
-                                <VoteView 
-                                    post={post} 
-                                    index={idx}
-                                    isAdminMode={isAdminMode} 
-                                    onDelete={() => handleDelete(post.id)} 
-                                    onCloseVote={() => handleCloseVote(post.id)} 
-                                />
-                            )}
-                            {post.type === "task" && post.status !== "NOTICE_SENT" && (
-                                <TaskView 
-                                    post={post} 
-                                    isAdminMode={isAdminMode} 
-                                    onDelete={() => handleDelete(post.id)} 
-                                />
-                            )}
+                    return (
+                        <div key={post.id} className="relative flex flex-col rounded-xl bg-gradient-to-br from-brand-green via-[#10B981] to-brand-yellow p-[2px] shadow-sm hover:shadow-md transition-shadow">
+                            {/* 내부 카드의 디자인(배경색, 라운딩, 오버플로우)을 일괄 통제하는 공통 래퍼 */}
+                            <div className="flex-1 flex flex-col bg-white rounded-[10px] overflow-hidden w-full h-full relative">
+                                {post.type === "notice" && (
+                                    <NoticeForm
+                                        post={post}
+                                        isAdminMode={isAdminMode}
+                                        onDelete={() => handleDelete(post.id)}
+                                    />
+                                )}
+                                {post.type === "vote" && (
+                                    <VoteView
+                                        post={post}
+                                        index={idx}
+                                        isAdminMode={isAdminMode}
+                                        onDelete={() => handleDelete(post.id)}
+                                        onCloseVote={() => handleCloseVote(post.id)}
+                                    />
+                                )}
+                                {post.type === "task" && post.status !== "NOTICE_SENT" && (
+                                    <TaskView
+                                        post={post}
+                                        isAdminMode={isAdminMode}
+                                        onDelete={() => handleDelete(post.id)}
+                                    />
+                                )}
+                            </div>
                         </div>
-                    </div>
-                );
-            })}
+                    );
+                })}
             </div>
-            
+
             {posts.length === 0 && (
                 <div className="text-center py-12 text-gray-400 border-2 border-dashed border-gray-200 rounded-lg">
                     게시물이 없습니다.
