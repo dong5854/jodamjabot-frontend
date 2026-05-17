@@ -95,6 +95,25 @@ export function BoardView() {
         }
     };
 
+    // 날짜 경과 여부 확인 헬퍼
+    const isExpired = (finalDate) => {
+        if (!finalDate) return false;
+        try {
+            const dateStr = typeof finalDate === 'string' ? finalDate : finalDate.toISOString();
+            const [year, month, day] = dateStr.substring(0, 10).split('-').map(Number);
+            const eventDate = new Date(year, month - 1, day);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            eventDate.setHours(0, 0, 0, 0);
+            const result = eventDate < today;
+            console.log(`[DEBUG] isExpired check: date=${dateStr}, result=${result}`);
+            return result;
+        } catch (e) {
+            console.error("[DEBUG] isExpired error:", e, "finalDate:", finalDate);
+            return false;
+        }
+    };
+
     if (isLoading) {
         return (
             <div className="flex items-center justify-center py-20">
@@ -103,16 +122,19 @@ export function BoardView() {
         );
     }
 
+    // 관리자 상단 타일용 필터 (날짜 안 지난 것만)
+    const activeCompletedEvents = completedEvents.filter(e => !isExpired(e.final_date));
+
     return (
         <div className="flex flex-col gap-6">
-            {isAdminMode && (userRole === "CULTURE_MANAGER" || user?.userRole === "CULTURE_MANAGER" || userRole === "ADMIN" || user?.userRole === "ADMIN") && completedEvents.length > 0 && (
+            {isAdminMode && (userRole === "CULTURE_MANAGER" || user?.userRole === "CULTURE_MANAGER" || userRole === "ADMIN" || user?.userRole === "ADMIN") && activeCompletedEvents.length > 0 && (
                 <div className="flex flex-col gap-4 p-5 bg-brand-green/5 rounded-2xl border border-brand-green/10">
                     <h3 className="text-sm font-bold text-brand-green flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-brand-green animate-pulse"></span>
-                        대기 중인 완료 행사 ({completedEvents.length}건)
+                        대기 중인 완료 행사 ({activeCompletedEvents.length}건)
                     </h3>
                     <div className="grid grid-cols-1 gap-4">
-                        {completedEvents.map((event) => (
+                        {activeCompletedEvents.map((event) => (
                             <PendingEventCard key={event.id} event={event} />
                         ))}
                     </div>
@@ -123,14 +145,15 @@ export function BoardView() {
                 {posts.map((post, idx) => {
                     if (post.type !== "notice" && post.type !== "vote" && post.type !== "task") return null;
 
-                    // 공지 생성 태스크(NOTICE_SENT)는 상단 완료 행사 타일(PendingEventCard)에서 전담하므로 피드 렌더링에서 제외
-                    if (post.type === "NOTICE_TASK" || post.type === "notice_task" || post.type === "NOTICE_SENT" || (post.type === "task" && post.status === "NOTICE_SENT")) {
+                    // 관리자 모드에서 '공지(NOTICE_SENT)' 타입인 경우, 날짜가 지나지 않았다면 상단 타일과 중복되므로 피드에서는 숨김
+                    // 날짜가 지났다면 피드백 수집을 위해 피드에 노출
+                    if (isAdminMode && post.type === "notice" && post.payload?.status === "NOTICE_SENT" && !isExpired(post.payload?.final_date)) {
                         return null;
                     }
 
                     // 일반 사용자에게는 메뉴 추천, 식당 검색 태스크 폼이 렌더링되지 않으므로 (return null)
                     // 껍데기 래퍼(그라데이션 테두리)가 남아서 선처럼 보이는 현상을 방지하기 위해 여기서 미리 거름
-                    if (!isAdminMode && post.type === "task" && (post.status === "DATE_CONFIRMED" || post.status === "REST_SEARCH")) {
+                    if (!isAdminMode && post.type === "task" && (post.status === "MENU_REC" || post.status === "REST_SEARCH")) {
                         return null;
                     }
 
