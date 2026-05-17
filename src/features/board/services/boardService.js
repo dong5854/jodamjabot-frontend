@@ -32,8 +32,9 @@ function adaptBoardItem(item) {
     createdAt: item.created_at,
     creatorId: item.creator_id ?? null,
     isActive: item.is_active,
-    author: item.summary || "조직문화팀",
-    content: "",
+    author: item.author || item.summary || "조직문화팀",
+    content: item.content || "",
+    payload: item.payload || {},
   };
 
   if (item.type === "vote") {
@@ -57,12 +58,23 @@ function adaptBoardItem(item) {
   }
 
   if (item.type === "notice") {
-    const summaryFromPayload =
-      item.payload?.polite_content ??
-      item.payload?.cheerful_content ??
-      item.payload?.funny_content ??
-      "";
-    return { ...base, content: summaryFromPayload };
+    const typeLower = item.payload?.selected_ai_type?.toLowerCase();
+    let contentFromPayload = item.content;
+    
+    if (!contentFromPayload) {
+      if (typeLower === 'polite') contentFromPayload = item.payload.polite_content;
+      else if (typeLower === 'cheerful') contentFromPayload = item.payload.cheerful_content;
+      else if (typeLower === 'funny') contentFromPayload = item.payload.funny_content;
+      else {
+        contentFromPayload = 
+          item.payload?.polite_content ??
+          item.payload?.cheerful_content ??
+          item.payload?.funny_content ??
+          "";
+      }
+    }
+    
+    return { ...base, content: contentFromPayload };
   }
 
   if (item.type === "event") {

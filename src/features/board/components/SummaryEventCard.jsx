@@ -2,9 +2,10 @@ import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Wand2, Copy, Check, Calendar, MapPin, Utensils } from "lucide-react";
+import { Wand2, Copy, Check, Calendar, MapPin, Utensils, MessageSquare, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { summaryService } from "../services/summaryService";
+import { apiClient } from "@/lib/apiClient";
 
 /**
  * 개별 완료된 행사를 표시하고 AI 공지 코멘트를 보여주는 카드 컴포넌트
@@ -18,6 +19,32 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
     const [comments, setComments] = useState(null);
     const [isChecking, setIsChecking] = useState(true);
     const [error, setError] = useState(null);
+    const [isTriggeringFeedback, setIsTriggeringFeedback] = useState(false);
+    const [feedbackTriggered, setFeedbackTriggered] = useState(false);
+
+    // 행사 종료 후 3일이 지났는지 확인 (자동 종료 대상 여부)
+    const isStale = React.useMemo(() => {
+        if (!event.final_date) return false;
+        
+        try {
+            const datePart = String(event.final_date).substring(0, 10);
+            const [year, month, day] = datePart.split('-').map(Number);
+            
+            if (isNaN(year) || isNaN(month) || isNaN(day)) return false;
+
+            const eventDate = new Date(year, month - 1, day);
+            const staleThreshold = new Date(eventDate);
+            staleThreshold.setDate(staleThreshold.getDate() + 3); // 3일 후
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            staleThreshold.setHours(0, 0, 0, 0);
+
+            return staleThreshold < today;
+        } catch (e) {
+            return false;
+        }
+    }, [event.final_date]);
 
     // 컴포넌트 마운트 시 기존 AI 코멘트가 있는지 확인
     useEffect(() => {
@@ -51,6 +78,25 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
             }
         } catch (err) {
             setError("공지 생성 중 오류가 발생했습니다.");
+        }
+    };
+
+    // 피드백 시작 핸들러
+    const handleStartFeedback = async () => {
+        setIsTriggeringFeedback(true);
+        try {
+            const res = await apiClient.post(`/api/v1/events/${event.id}/start_feedback`);
+            if (res.ok) {
+                setFeedbackTriggered(true);
+                alert("피드백 수집이 시작되었습니다. 채팅창에서 확인해 보세요!");
+            } else {
+                throw new Error("피드백 단계 시작에 실패했습니다.");
+            }
+        } catch (err) {
+            console.error("Feedback trigger error:", err);
+            setError(err.message || "피드백 수집 시작 중 오류가 발생했습니다.");
+        } finally {
+            setIsTriggeringFeedback(false);
         }
     };
 
@@ -133,22 +179,44 @@ export function SummaryEventCard({ event, onGenerateSummary, isGenerating }) {
 
             {!comments && !isChecking && (
                 <div className="p-4 flex sm:justify-end mt-auto">
-                    <Button 
-                        onClick={handleGenerate} 
-                        disabled={isGenerating}
-                        className="bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white border-0 w-full sm:w-auto min-w-[160px] h-auto py-2.5 px-4 shadow-md text-sm font-bold transition-opacity"
-                    >
-                        {isGenerating ? (
-                            <div className="flex items-center justify-center w-full">
-                                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                            </div>
-                        ) : (
-                            <>
-                                <Wand2 className="w-4 h-4 mr-2" />
-                                <span>AI 공지 생성하기</span>
-                            </>
-                        )}
-                    </Button>
+                    {isStale ? (
+                        <Button 
+                            onClick={handleStartFeedback} 
+                            disabled={isTriggeringFeedback || feedbackTriggered}
+                            className={cn(
+                                "w-full sm:w-auto min-w-[180px] h-auto py-2.5 px-4 shadow-md text-sm font-bold transition-all",
+                                feedbackTriggered 
+                                    ? "bg-gray-100 text-gray-500 border-gray-200" 
+                                    : "bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white border-0"
+                            )}
+                        >
+                            {isTriggeringFeedback ? (
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : feedbackTriggered ? (
+                                <Check className="w-4 h-4 mr-2" />
+                            ) : (
+                                <MessageSquare className="w-4 h-4 mr-2" />
+                            )}
+                            <span>{feedbackTriggered ? "피드백 수집 중" : "피드백 시작하기"}</span>
+                        </Button>
+                    ) : (
+                        <Button 
+                            onClick={handleGenerate} 
+                            disabled={isGenerating}
+                            className="bg-gradient-to-r from-brand-green to-brand-yellow hover:opacity-90 text-white border-0 w-full sm:w-auto min-w-[160px] h-auto py-2.5 px-4 shadow-md text-sm font-bold transition-opacity"
+                        >
+                            {isGenerating ? (
+                                <div className="flex items-center justify-center w-full">
+                                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                </div>
+                            ) : (
+                                <>
+                                    <Wand2 className="w-4 h-4 mr-2" />
+                                    <span>AI 공지 생성하기</span>
+                                </>
+                            )}
+                        </Button>
+                    )}
                 </div>
             )}
         </div>
